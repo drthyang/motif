@@ -16,7 +16,7 @@ import { isShelx, readShelx } from "./readShelx";
 import type { Structure } from "./types";
 
 /** The extensions MOTIF reads by name (POSCAR, CONTCAR and geometry.in have none, so the Open file dialog offers every file). */
-export const FILE_TYPES = ".cif,.mcif,.vesta,.rmc6f,.vasp,.poscar,.xyz,.extxyz,.res,.ins,.pdb,.ent,.pwi,.in,.qe,.cell,.xsf";
+export const FILE_TYPES = ".motif,.cif,.mcif,.vesta,.rmc6f,.vasp,.poscar,.xyz,.extxyz,.res,.ins,.pdb,.ent,.pwi,.in,.qe,.cell,.xsf";
 
 export function readStructure(text: string, fileName: string, options: { fold?: boolean } = {}): Structure {
   const base = fileName.split(/[\\/]/).pop() ?? fileName;

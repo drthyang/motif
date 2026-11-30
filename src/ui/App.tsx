@@ -4,6 +4,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { svgToPng } from "../render/png";
 import { receiveFromMateria } from "./fromMateria";
+import { isProject, projectFileName, projectText, readProject, type Project, type ProjectState } from "./project";
 import { VERSION } from "../version";
 import { previewFrame } from "../preview/data";
 import { PREVIEW_FROM, usePreview } from "../preview/usePreview";
@@ -421,6 +422,34 @@ export function App() {
   const [displacementThicknessText, setDisplacementThicknessText] = useState(String(DEFAULT_DISPLACEMENT_THICKNESS));
   const displacementThickness = Number(displacementThicknessText) >= 0.02 && Number(displacementThicknessText) <= 2 ? Number(displacementThicknessText) : DEFAULT_DISPLACEMENT_THICKNESS;
   useEffect(() => setModesOn(structure?.distortion?.modes.map(() => true) ?? []), [structure]);
+  // A project's state, once its structure is open: declared after the effects that reset the modes and the arrow
+  // style for a new structure, so it is applied after them (project.ts). Rules of the wrong shape are left out.
+  useEffect(() => {
+    const p = pendingProject.current;
+    if (!p || !structure) return;
+    pendingProject.current = null;
+    const { savedViews: _views, elementLooks: _looks, ...settings } = p.settings as Record<string, unknown>;
+    applySettings(settingFields, settings);
+    const str = (v: unknown) => typeof v === "string";
+    const num = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+    const rec = (v: unknown) => (typeof v === "object" && v !== null ? (v as Record<string, unknown>) : {});
+    setLooks(p.looks as typeof looks);
+    setBondRules(p.bondRules.filter((r) => str(rec(r)["centre"]) && str(rec(r)["neighbour"]) && num(rec(r)["max"])).map((r) => ({ maxText: String(rec(r)["max"]), ...rec(r) })) as typeof bondRules);
+    setAngleRules(p.angleRules.filter((r) => str(rec(r)["centre"]) && Array.isArray(rec(r)["ends"]) && str(rec(r)["minText"]) && str(rec(r)["maxText"])) as typeof angleRules);
+    setOrbitalRules(p.orbitalRules.filter((r) => str(rec(r)["species"]) && Array.isArray(rec(r)["orbitals"]) && str(rec(r)["sizeText"]) && Array.isArray(rec(r)["colours"])) as typeof orbitalRules);
+    setMomentRules(p.momentRules ? (p.momentRules.filter((r) => str(rec(r)["element"]) && num(rec(r)["size"]) && Array.isArray(rec(r)["along"])) as unknown as MomentRule[]) : null);
+    setShowMoments(p.showMoments);
+    setShowDisplacements(p.showDisplacements);
+    if (structure.distortion && p.modesOn.length === structure.distortion.modes.length) setModesOn([...p.modesOn]);
+    setArrowStyleChoice(p.arrowStyleChoice as ArrowStyle | null);
+    setRangeText([...p.rangeText]);
+    if (p.view.length === 3) setView(p.view as unknown as View);
+    setUpAxis(p.upAxis as Axis);
+    setZoom({ ...p.zoom });
+    setJournalChoice(p.journalChoice);
+    setJournalPart(p.journalPart as PartId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [structure]);
   // The structure as drawn: with the displacements of the modes switched on.
   // Moments added by hand (the assistant's set_moments; handMoments.ts): on the unit cell's atoms, as stated.
   const [momentRules, setMomentRules] = useState<readonly MomentRule[] | null>(null);
@@ -506,10 +535,23 @@ export function App() {
   };
   /** A file opened by hand. An RMC configuration opens as its whole supercell; "Fold" then averages it to one cell. */
   const openFile = (text: string, name: string) => {
-    foldRmc.current = false;
     setFromMateria(false);
+    // A MOTIF project (.motif, project.ts): its structure file, then its state once that file is open.
+    if (isProject(name, text)) {
+      try {
+        const project = readProject(text);
+        foldRmc.current = project.fold;
+        pendingProject.current = project.state;
+        if (!load(project.file.text, project.file.name)) pendingProject.current = null;
+      } catch (e) {
+        setError(`${name}: ${e instanceof Error ? e.message : String(e)}`);
+      }
+      return;
+    }
+    foldRmc.current = false;
     load(text, name);
   };
+  const pendingProject = useRef<ProjectState | null>(null);
   // A structure sent by MATERIA (?from=materia): opened as a file is, said where the file name shows (fromMateria.ts).
   const [fromMateria, setFromMateria] = useState(false);
   const openFileRef = useRef(openFile);
@@ -768,6 +810,17 @@ export function App() {
     return lastStructure.current;
   }, [scene, bareScene, view, canvasOptions, fit, previewing, moving, adjusting, hasOrbitals, exactReady, exact, structure]);
   const bandSvg = useMemo(() => (scene && fit ? renderSvg(scene, view, canvasOptions, fit, "band") : ""), [scene, view, canvasOptions, fit]);
+  /** The structure file and everything set for it, as one .motif file (project.ts). */
+  const saveProject = () => {
+    if (!lastFile.current) return;
+    const { savedViews: _views, elementLooks: _looks, ...settings } = collectSettings(settingFields);
+    const project: Project = {
+      file: lastFile.current,
+      fold: foldRmc.current,
+      state: { settings, looks, bondRules, angleRules, orbitalRules, momentRules: momentRules ? [...momentRules] : null, showMoments, showDisplacements, modesOn, arrowStyleChoice, rangeText, view: view.map((r) => [...r]), upAxis, zoom: { ...zoom }, journalChoice, journalPart },
+    };
+    download(new Blob([projectText(project)], { type: "application/json" }), projectFileName(lastFile.current.name));
+  };
   /** What "Save" writes: always the full vector figure, as shown, or (if chosen) the whole structure fitted. */
   const figureToSave = (): string => {
     if (!scene || !fit) return "";
@@ -1444,7 +1497,12 @@ export function App() {
           {scene ? (
             <>
               <div className="stage-head">
-                <b data-testid="file-name">{fromMateria ? `Opened from MATERIA: ${fileName}` : fileName}</b>
+                <span className="file-row">
+                  <b data-testid="file-name">{fromMateria ? `Opened from MATERIA: ${fileName}` : fileName}</b>
+                  <button className="plain-text" data-testid="save-project" title="Save this structure with everything you set (view, cells, bonds, looks, settings) as one .motif file; open it again with Open file" onClick={saveProject}>
+                    Save project
+                  </button>
+                </span>
                 <span data-testid="counts">{scene.spheres.length} atoms{counts && `: ${counts}`}</span>
               </div>
               <div className="toolbar">

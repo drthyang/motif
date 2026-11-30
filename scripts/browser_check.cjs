@@ -11,7 +11,8 @@
 //   5. the MCP server (dist-mcp/mcp-server.mjs, built here) saves the same SVG as the page, byte for byte, for
 //      olivine and every feature example, and the orbital example with its outline on (src/mcp/figure.ts mirrors the
 //      page's state: the user's choice, 2026-11-25);
-//   6. a structure sent by MATERIA opens as the same file does (2 MB magnetic CIF), and only once.
+//   6. a structure sent by MATERIA opens as the same file does (2 MB magnetic CIF), and only once;
+//   7. a project (.motif) saved and opened again gives the same figure.
 const playwright = require(process.env.PLAYWRIGHT || "playwright-core");
 // BROWSER=firefox or webkit runs the same checks there (default chromium); WebKit stands in for Safari.
 const BROWSER = process.env.BROWSER || "chromium";
@@ -316,6 +317,35 @@ let gpu = true;
     check("from MATERIA: the second structure was ignored", (await motif.textContent("[data-testid=file-name]")) === label);
     await context.close();
     server.close();
+  }
+
+  // 7. A project (.motif): saved, then opened in a new page, it gives the same figure, byte for byte.
+  {
+    const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 1500, height: 1000 } });
+    const page = await context.newPage();
+    await page.goto(URL_BASE);
+    await page.click('[data-testid="feature-Orbital order"]');
+    await page.waitForTimeout(1500);
+    await page.click("[data-testid=tab-visual]");
+    await page.check("[data-testid=show-whole-cell]");
+    await page.check("[data-testid=orbital-outline]");
+    const field = page.locator("[data-testid=zoom-value]");
+    await field.click();
+    await field.fill("140");
+    await field.press("Enter");
+    await page.waitForTimeout(1500);
+    const before = await saveSvg(page, "project-before.svg");
+    const [d] = await Promise.all([page.waitForEvent("download"), page.click("[data-testid=save-project]")]);
+    const projectFile = path.join(tmp, d.suggestedFilename());
+    await d.saveAs(projectFile);
+    const again = await context.newPage();
+    await again.goto(URL_BASE);
+    await again.setInputFiles("[data-testid=file]", projectFile);
+    await again.waitForTimeout(2500);
+    const after = await saveSvg(again, "project-after.svg");
+    const name = await again.textContent("[data-testid=file-name]");
+    check(`project: ${d.suggestedFilename()} reopens to the same figure`, before === after && before.includes("orbital-outline"), `${before.length} and ${after.length} bytes; ${name}`);
+    await context.close();
   }
 
   await browser.close();

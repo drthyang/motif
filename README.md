@@ -84,6 +84,8 @@ size in Illustrator, Inkscape or Keynote; the PNG is drawn from the same SVG.
   save the structure as CIF, VASP POSCAR, XYZ or extended XYZ (every atom of one cell). An API key is kept only
   in your browser; with a key, the structure is sent to that company, and with a local model nothing leaves your
   computer.
+- **Projects:** Save project keeps the structure and everything you set in one `.motif` file; open it again
+  later, or on another computer.
 - **From MATERIA:** MATERIA's "Open in MOTIF" sends its refined structure straight to a MOTIF tab, browser to
   browser; nothing is uploaded.
 - **Works with a mouse, a trackpad or fingers:** drag to turn, pinch to zoom, two fingers to move and twist.

@@ -72,6 +72,7 @@ button, .button { white-space: nowrap; }
 .stage { display: flex; flex-direction: column; min-height: 0; min-width: 0; padding: 16px var(--edge) 10px; gap: 10px; }
 .stage.over { background: var(--muted); }
 .stage-head { display: flex; justify-content: space-between; gap: 12px; font-size: var(--fz-small); color: var(--secondary); flex-wrap: wrap; }
+.file-row { display: inline-flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-width: 0; }
 .stage-head b { color: var(--ink); font-weight: 600; font-size: var(--fz-body); letter-spacing: -0.01em; overflow-wrap: anywhere; }
 
 .toolbar { display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; }

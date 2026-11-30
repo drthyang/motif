@@ -85,6 +85,8 @@ explicit question, and wait. Never decide provisionally. Accuracy comes before s
 - VESTA files (2026-11-30): structure, look and vectors; vectors are moments only in MAGNETIC_CRYSTAL files
   (components along a, b, c in μB, carried with the file's time reversal, as for mCIF); a plain CRYSTAL file's
   vectors are not drawn.
+- Projects (2026-11-30): one self-contained `.motif` file (the structure file and every choice made for it), saved
+  as a download, opened with Open file.
 
 ## Data rule (strict)
 

@@ -587,6 +587,17 @@ Structure tab; the user's choices of 2026-11-23.
   to each file opened.
 - A setting the page does not know, or a value it does not accept, is left out and named.
 
+### Projects (2026-11-30)
+
+- The user's choices: **Save project** (beside the file name over the figure) writes one self-contained `.motif`
+  file: the structure file itself (name and text) and every choice made for it (the saved settings, element looks,
+  bond, angle and orbital rules, moments added by hand, distortion modes, cells, view, zoom, journal). It opens with
+  Open file or by dropping it, like a structure file, on any computer and without the original file. JSON,
+  `{"motif": "project", "version": 1, ...}` (`src/ui/project.ts`); a later version is refused, malformed parts fall
+  back to the defaults. Saved views and the browser's own preferences are not part of a project.
+- Checked: unit tests (`tests/project.test.ts`), and in the browser a project saved from a changed figure opens in a
+  new page to the same SVG, byte for byte (`scripts/browser_check.cjs`, part 7).
+
 ### Feature examples
 
 - The page offers only the *feature examples* (2026-11-23): five equal cards on the start page, numbered 01 to
