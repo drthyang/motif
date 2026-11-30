@@ -512,6 +512,9 @@ Structure tab; the user's choices of 2026-11-23.
   keeps its scale, centred on the new outline, and shrinks only if it would not fit; a snap at the end of the
   drag keeps it too. Fit (double-click or the 0 key), Reset, a preset or typed view, opening a file, or
   changing the cells or the canvas fit it afresh.
+- **Zoom typed** (2026-11-30, the user's request): the zoom bar's percentage is a field: type a number ("120" or
+  "120%"), Enter or leaving the field applies it, clamped to 20 to 3000 %; Escape or anything unreadable puts back
+  the zoom as it is; −/+, Fit, the wheel and a pinch keep it up to date (`parseZoomPercent`, src/render/zoom.ts).
 - **Rulers** (2026-11-23; `src/ui/ruler.ts`, `tests/ruler.test.ts`). Along the top and left of the figure on the
   page, measuring the figure itself: in cm or in when it has a size on paper, else in px of the figure; the zoom
   does not change them. Ticks at least 5 screen px apart (mm and cm; eighths to whole inches; round px), labels

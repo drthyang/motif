@@ -65,3 +65,15 @@ export function zoomToBox(zoom: Zoom, from: Point, to: Point, centre: Point, wid
   // magnification short, the box is still centred.)
   return panBy(zoomed, centre[0] - middle[0], centre[1] - middle[1]);
 }
+
+/**
+ * A zoom typed as a percentage ("120" or "120%"), as a factor clamped to MIN_ZOOM..MAX_ZOOM; null when it is not a
+ * number above zero (the field then shows the zoom as it was).
+ */
+export function parseZoomPercent(text: string): number | null {
+  const m = /^\s*(\d+(?:[.,]\d*)?|[.,]\d+)\s*%?\s*$/.exec(text);
+  if (!m) return null;
+  const percent = Number(m[1]!.replace(",", "."));
+  if (!(percent > 0)) return null;
+  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, percent / 100));
+}

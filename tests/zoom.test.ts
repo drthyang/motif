@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CANVAS, fitView, layout, legendLayout, renderSvg, structureCentre, structureHeight } from "../src/render/svg";
 import { DEFAULT_VIEW } from "../src/render/view";
-import { MAX_ZOOM, MIN_ZOOM, NO_ZOOM, isZoomed, panBy, zoomAbout, zoomToBox, zoomedFit } from "../src/render/zoom";
+import { MAX_ZOOM, MIN_ZOOM, NO_ZOOM, isZoomed, panBy, parseZoomPercent, zoomAbout, zoomToBox, zoomedFit } from "../src/render/zoom";
 import { buildScene, DEFAULT_SPEC } from "../src/scene/scene";
 import { readCif } from "../src/structure/readCif";
 
@@ -82,5 +82,14 @@ describe("zoom and pan", () => {
     expect(band(svg)).toBe(band(plain));
     expect(svg.indexOf('class="legend"')).toBeGreaterThan(svg.lastIndexOf('class="bond"'));
     expect(legendLayout(scene, DEFAULT_CANVAS, 1000).length).toBe(2);
+  });
+
+  it("a typed zoom: \"120\" or \"120%\" (a decimal comma too), clamped to the limits; anything else is not taken", () => {
+    expect(parseZoomPercent("120")).toBe(1.2);
+    expect(parseZoomPercent(" 120 % ")).toBe(1.2);
+    expect(parseZoomPercent("87,5")).toBe(0.875);
+    expect(parseZoomPercent("5000")).toBe(MAX_ZOOM);
+    expect(parseZoomPercent("1")).toBe(MIN_ZOOM);
+    for (const bad of ["", "abc", "0", "-50", "12x", "1e3"]) expect(parseZoomPercent(bad), bad).toBeNull();
   });
 });

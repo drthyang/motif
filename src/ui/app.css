@@ -107,6 +107,10 @@ button, .button { white-space: nowrap; }
 .zoom-bar button:hover:not(:disabled) { background: var(--muted); color: var(--ink); }
 .zoom-bar button.on { background: var(--ink); color: #fff; }
 .zoom-value { min-width: 46px; text-align: center; font-size: var(--fz-small); color: var(--secondary); font-variant-numeric: tabular-nums; }
+/* The percentage is a field that looks like the label it was: same width and place, a frame only while typed in. */
+.zoom-bar input.zoom-value { width: 52px; height: 26px; padding: 0 2px; font-size: var(--fz-small); border: 1px solid transparent; border-radius: 5px; background: none; }
+.zoom-bar input.zoom-value:hover { border-color: var(--control); }
+.zoom-bar input.zoom-value:focus { color: var(--ink); background: #fff; border-color: var(--ink); outline: none; }
 .preview-note { position: absolute; left: 12px; top: 12px; padding: 3px 8px; border-radius: 6px; font-size: var(--fz-small); color: var(--secondary); background: #fff; pointer-events: none; }
 
 .stage-foot { display: flex; flex-direction: column; gap: 3px; }
@@ -377,4 +381,5 @@ button.plain-text:hover:not(:disabled) { background: none; text-decoration-color
 /* Touch screens: the assistant's box at 16 px too (after its own rule above), so Safari does not zoom in on it. */
 @media (hover: none) and (pointer: coarse) {
   .drawer-input textarea, .assistant-input textarea { font-size: 16px; }
+  .zoom-bar input.zoom-value { font-size: 16px; width: 64px; height: 34px; }
 }

@@ -158,6 +158,14 @@ let gpu = true;
       await page.keyboard.press("+");
       await page.waitForTimeout(400);
     }
+    // The zoom typed as a percentage (the user's request, 2026-11-30): taken, clamped, or put back.
+    await page.goto(URL_BASE);
+    await page.click(`[data-testid="${names[0]}"]`);
+    await page.waitForTimeout(800);
+    const field = page.locator("[data-testid=zoom-value]");
+    const typed = async (t, key = "Enter") => { await field.click(); await field.fill(t); await field.press(key); await page.waitForTimeout(150); return field.inputValue(); };
+    const zoomTyped = [await typed("150"), await typed("5000%"), await typed("abc"), await typed("80", "Escape")];
+    check("zoom typed: 150 taken, 5000% clamped to 3000%, abc and Escape put back", JSON.stringify(zoomTyped) === JSON.stringify(["150%", "3000%", "3000%", "3000%"]), zoomTyped.join(", "));
     check(`feature examples (${names.length}) open, turn and zoom with no console error`, names.length >= 5 && errors.length === 0, [...new Set(errors)].join("; "));
     check("no local model server contacted while the examples were opened", local.length === 0, local.slice(0, 2).join(", "));
     // A figure with orbitals: drawn exactly after the page has painted, "Rendering…" over it meanwhile (2026-11-26).

@@ -9,7 +9,7 @@ import { previewFrame } from "../preview/data";
 import { PREVIEW_FROM, usePreview } from "../preview/usePreview";
 import { AnglePlot } from "./AnglePlot";
 import { DEFAULT_CANVAS, fitView, renderSvg, steadyFit, structureCentre, structureHeight, type Canvas, type Fit, type PhysicalSize, PT_PER, ptPerUnit, LEGEND_FONT, AXES_FONT, ANGLE_LABEL_SIZE } from "../render/svg";
-import { NO_ZOOM, isZoomed, panBy, zoomAbout, zoomToBox, zoomedFit, type Zoom } from "../render/zoom";
+import { NO_ZOOM, isZoomed, panBy, parseZoomPercent, zoomAbout, zoomToBox, zoomedFit, type Zoom } from "../render/zoom";
 import {
   between, directAxes, presetView, VIEW_PRESETS, type ViewPreset, directionVector, fromBehind, lowIndexDirections, nearestDirection, openingNumbers, numbersFromView, readView, rolled, snapTo, viewAlong, viewFromNumbers,
   writeDirection, writeView, type Axis, type Direction, type ViewNumbers,
@@ -1593,7 +1593,7 @@ goTo(presetView(structure.cell, e.target.value as ViewPreset));
                 })()}
                 <div className="zoom-bar" role="group" aria-label="Zoom">
                   <button data-testid="zoom-out" title="Zoom out (−)" onClick={() => zoomAtCentre(1 / 1.25)}>−</button>
-                  <span className="zoom-value" data-testid="zoom-value" title="Magnification relative to the fitted figure">{Math.round(zoom.factor * 100)}%</span>
+                  <ZoomField factor={zoom.factor} onSet={(f) => setZoom((z) => zoomAbout(z, f / z.factor, centre, centre))} />
                   <button data-testid="zoom-in" title="Zoom in (+)" onClick={() => zoomAtCentre(1.25)}>+</button>
                   <button data-testid="zoom-box" className={boxMode ? "on" : ""} title="Then drag a rectangle on the figure to zoom to it (Esc cancels)" onClick={() => setBoxMode((b) => !b)}>Box</button>
                   <button data-testid="zoom-reset" title="Back to the fitted figure (0, or double-click)" disabled={!isZoomed(zoom)} onClick={resetZoom}>Fit</button>
@@ -3228,5 +3228,47 @@ function Section({ title, hint, closed, tab, children }: { title: string; hint?:
         {children}
       </div>
     </details>
+  );
+}
+
+/**
+ * The zoom as a percentage that can be typed (the user's request, 2026-11-30): a click or tap selects it; Enter or
+ * leaving the field applies it ("120" or "120%", clamped to the zoom's limits, the clamped value shown); Escape or
+ * anything unreadable puts back the zoom as it is. While not being typed in it follows the zoom (−/+, Fit, wheel,
+ * pinch). Keys typed here stay here, so "0" or "+" do not also act on the figure.
+ */
+function ZoomField({ factor, onSet }: { factor: number; onSet: (factor: number) => void }) {
+  const shown = `${Math.round(factor * 100)}%`;
+  const [text, setText] = useState<string | null>(null);
+  const apply = () => {
+    if (text === null) return;
+    const f = parseZoomPercent(text);
+    if (f !== null) onSet(f);
+    setText(null);
+  };
+  return (
+    <input
+      type="text"
+      className="zoom-value"
+      data-testid="zoom-value"
+      inputMode="decimal"
+      aria-label="Zoom percent"
+      title="Magnification relative to the fitted figure: type a percentage and press Enter"
+      value={text ?? shown}
+      onFocus={(e) => {
+        setText(shown);
+        e.currentTarget.select();
+      }}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={apply}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === "Enter") e.currentTarget.blur();
+        else if (e.key === "Escape") {
+          setText(null);
+          requestAnimationFrame(() => (e.target as HTMLInputElement).blur());
+        }
+      }}
+    />
   );
 }
