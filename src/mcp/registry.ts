@@ -17,6 +17,7 @@ import { readFeatures, type FeatureExample } from "../ui/examples";
 import type { StructureFormat } from "../structure/writeStructure";
 import { Figure } from "./figure";
 import { readAllowedFile, writeAllowedFile } from "./files";
+import { isProject, projectFileName, projectText } from "../ui/project";
 
 /** What a handler works on: the one figure, the folders it may use, and where the feature examples are. */
 export interface Context {
@@ -119,13 +120,17 @@ const SERVER_TOOLS: ToolDefinition[] = [
     name: "open_file",
     title: "Open a structure file",
     description:
-      "Open a structure file from the server's folders, as the page opens a file: CIF, magnetic CIF, VESTA (.vesta: its structure, moments in a magnetic one, its colours and bonds), ISODISTORT CIF, RMCProfile .rmc6f, VASP POSCAR/CONTCAR, XYZ and extended XYZ, SHELX .res/.ins, PDB, Quantum ESPRESSO input, CASTEP .cell, FHI-aims geometry.in, XSF. It replaces the figure: one cell, bonds suggested, the opening view, the settings kept. An RMC configuration opens as its whole supercell unless `fold` (each site the plain average of its copies, in one cell).",
+      "Open a structure file from the server's folders, as the page opens a file: CIF, magnetic CIF, VESTA (.vesta: its structure, moments in a magnetic one, its colours and bonds), ISODISTORT CIF, RMCProfile .rmc6f, VASP POSCAR/CONTCAR, XYZ and extended XYZ, SHELX .res/.ins, PDB, Quantum ESPRESSO input, CASTEP .cell, FHI-aims geometry.in, XSF. It replaces the figure: one cell, bonds suggested, the opening view, the settings kept. An RMC configuration opens as its whole supercell unless `fold` (each site the plain average of its copies, in one cell). A MOTIF project (.motif, saved by the page or by save_project) opens as it was saved: its structure file and every choice in it (settings, looks, bonds, angles, orbitals, moments by hand, cells, view, zoom, journal); `fold` is then ignored.",
     inputSchema: {
       path: z.string().describe("The file: relative to the server's folders, or absolute inside one"),
       fold: z.boolean().optional().describe("RMC configuration only: fold into one averaged cell (default false)"),
     },
     handler: async (ctx, args) => {
       const file = await readAllowedFile(String(args["path"]), ctx.roots);
+      if (isProject(file.name, file.text)) {
+        ctx.figure.openProject(file.text);
+        return { text: `Opened the project ${file.name}. ${opened(ctx.figure)}` };
+      }
       ctx.figure.open(file.text, file.name, args["fold"] === true);
       return { text: opened(ctx.figure) };
     },
@@ -156,6 +161,20 @@ const SERVER_TOOLS: ToolDefinition[] = [
       const base = typeof args["file_name"] === "string" && args["file_name"] !== "" ? String(args["file_name"]).replace(/\.svg$/i, "") : ctx.figure.baseName();
       const out = await writeAllowedFile(String(args["folder"] ?? "."), `${base}.svg`, svg, args["overwrite"] === true, ctx.roots);
       return { text: `Done: saved the figure to ${out.path} (${out.bytes} bytes, ${ctx.figure.describe().canvas}).` };
+    },
+  },
+  {
+    name: "save_project",
+    title: "Save the project (.motif)",
+    description:
+      "Write the figure as a MOTIF project (.motif), exactly as the page's Save project writes it: one file holding the structure file opened and every choice made for it (settings, looks, bonds, angles, orbitals, moments by hand, cells, view, zoom, journal). The page opens it with Open file, and open_file opens it here, to the same figure. Returns where it was written.",
+    inputSchema: { file_name: FILE_NAME, folder: FOLDER, overwrite: OVERWRITE },
+    handler: async (ctx, args) => {
+      if (!ctx.figure.hasStructure()) return { text: "No structure is open. Open a file or an example first.", isError: true };
+      const project = ctx.figure.project();
+      const name = typeof args["file_name"] === "string" && args["file_name"] !== "" ? `${String(args["file_name"]).replace(/\.motif$/i, "")}.motif` : projectFileName(project.file.name);
+      const out = await writeAllowedFile(String(args["folder"] ?? "."), name, projectText(project), args["overwrite"] === true, ctx.roots);
+      return { text: `Done: saved the project to ${out.path} (${out.bytes} bytes; ${project.file.name} and every choice made for it).` };
     },
   },
   {

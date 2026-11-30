@@ -287,6 +287,35 @@ let gpu = true;
       await call("change_settings", { changes: { orbitalOutline: true } });
     }, "outlined");
     check(`MCP server SVG = page SVG: example ${orbital + 1} with the orbital outline on`, same(outlinedPage, outlinedServer) && outlinedPage.includes('class="orbital-outline"'), `${outlinedPage.length} and ${outlinedServer.length} bytes`);
+    // A project saved by the page (.motif), opened by the server: the same figure. Zoomed, with site labels, the
+    // orbital outline and no cell box round the slab, so that settings, rules, view and zoom all travel.
+    {
+      await page.goto(URL_BASE);
+      await page.click(`[data-testid="feature-${features[orbital].title}"]`);
+      await page.waitForTimeout(1500);
+      await page.click("[data-testid=tab-visual]");
+      await page.check("[data-testid=orbital-outline]");
+      await page.check("[data-testid=site-labels]");
+      await page.uncheck("[data-testid=show-whole-cell]");
+      const zoomField = page.locator("[data-testid=zoom-value]");
+      await zoomField.click();
+      await zoomField.fill("140");
+      await zoomField.press("Enter");
+      await page.waitForTimeout(1500);
+      const fromPage = await saveSvg(page, "page-project.svg");
+      const [d] = await Promise.all([page.waitForEvent("download"), page.click("[data-testid=save-project]")]);
+      const projectFile = path.join(out, d.suggestedFilename());
+      await d.saveAs(projectFile);
+      const fromServer = await serverSvg(() => call("open_file", { path: projectFile }), "project");
+      check(`MCP server SVG = page SVG: a project saved by the page (${d.suggestedFilename()}) opened by the server`, same(fromPage, fromServer) && fromPage.includes('class="site-label"'), `${fromPage.length} and ${fromServer.length} bytes`);
+      // And back: the server saves it as a project (save_project), the page opens that file.
+      await call("save_project", { folder: out, file_name: "from-server", overwrite: true });
+      await page.goto(URL_BASE);
+      await page.setInputFiles("[data-testid=file]", path.join(out, "from-server.motif"));
+      await page.waitForTimeout(2500);
+      const reopened = await saveSvg(page, "page-from-server.svg");
+      check("page SVG = page SVG: a project saved by the server (save_project) opened by the page", same(fromPage, reopened), `${fromPage.length} and ${reopened.length} bytes`);
+    }
     await client.close();
     await page.close();
   }

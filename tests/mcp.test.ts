@@ -64,11 +64,11 @@ describe("folders", () => {
 });
 
 describe("tool list", () => {
-  test("the page assistant's tools (its save_structure replaced by one that writes a file), and open, open example, save figure", () => {
+  test("the page assistant's tools (its save_structure replaced by one that writes a file), and open, open example, save figure, save project", () => {
     const names = TOOL_REGISTRY.map((t) => t.name);
     expect(new Set(names).size).toBe(names.length);
-    expect(names).toEqual(expect.arrayContaining(["open_file", "open_example", "save_figure", "save_structure", ...TOOLS.map((t) => t.name)]));
-    expect(names.length).toBe(TOOLS.length + 3);
+    expect(names).toEqual(expect.arrayContaining(["open_file", "open_example", "save_figure", "save_project", "save_structure", ...TOOLS.map((t) => t.name)]));
+    expect(names.length).toBe(TOOLS.length + 4);
     for (const t of TOOLS.filter((x) => x.name !== "save_structure")) expect(TOOL_REGISTRY.find((x) => x.name === t.name)!.description).toBe(t.description);
   });
 
@@ -163,5 +163,34 @@ describe("the server, through an MCP client", () => {
     expect((await call("open_example", { number: 9 })).isError).toBe(true);
     await call("open_example", { number: 2 });
     expect(JSON.parse((await call("describe_figure")).text).moments).toBe("from the file (a magnetic CIF)");
+  });
+
+  test("saves a project and opens it again to the same figure", async () => {
+    await call("open_example", { number: 4 }); // orbitals, polyhedra off, hidden atoms: much state
+    await call("change_settings", { changes: { siteLabels: true, atomMaterial: "glass", showWholeCell: false } });
+    await call("set_view", { along: [1, 1, 0] });
+    await call("set_moments", { moments: [{ element: "Mn", size: 3, along: [1, 0, 0] }] });
+    await call("save_figure", { folder: out, file_name: "project-before" });
+    const saved = await call("save_project", { folder: out, file_name: "round-trip" });
+    expect(saved.text, saved.text).toMatch(/saved the project to .*round-trip\.motif/);
+    expect((await call("save_project", { folder: out, file_name: "round-trip" })).text).toMatch(/exists/);
+    // Change everything back, then open the project: the figure comes back, byte for byte.
+    await call("open_file", { path: OLIVINE });
+    await call("change_settings", { changes: { siteLabels: false, atomMaterial: "soft", showWholeCell: true } });
+    const reopened = await call("open_file", { path: join(out, "round-trip.motif") });
+    expect(reopened.text).toMatch(/Opened the project round-trip\.motif/);
+    await call("save_figure", { folder: out, file_name: "project-after" });
+    const before = readFileSync(join(out, "project-before.svg"), "utf8");
+    expect(readFileSync(join(out, "project-after.svg"), "utf8")).toBe(before);
+    expect(before).toContain('class="site-label"');
+    // Settings travel with the project: put the server's back for the next test.
+    await call("change_settings", { changes: { siteLabels: false, atomMaterial: "soft", showWholeCell: true } });
+  });
+
+  test("a project from a newer MOTIF is refused, not half read", async () => {
+    writeFileSync(join(out, "newer.motif"), JSON.stringify({ motif: "project", version: 99, file: { name: "x.cif", text: "x" }, state: {} }));
+    const r = await call("open_file", { path: join(out, "newer.motif") });
+    expect(r.isError).toBe(true);
+    expect(r.text).toMatch(/newer MOTIF/);
   });
 });

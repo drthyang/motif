@@ -18,7 +18,7 @@ export const SERVER_VERSION = VERSION;
 
 const INSTRUCTIONS = `MOTIF: vector figures of crystal structures (CIF, magnetic CIF, ISODISTORT, RMCProfile and other formats), the same drawing code as the MOTIF page.
 
-The server holds one figure. Open a file (open_file, from the server's folders) or an example (open_example), call describe_figure, change how it looks with the other tools, then save_figure writes the SVG exactly as the page saves it. Answers name where each change is on the MOTIF page ("Visual › Bonds"), so a person can find it there.
+The server holds one figure. Open a file (open_file, from the server's folders) or an example (open_example), call describe_figure, change how it looks with the other tools, then save_figure writes the SVG exactly as the page saves it. save_project writes a .motif project (the structure file and every choice), which open_file opens again, as does the page. Answers name where each change is on the MOTIF page ("Visual › Bonds"), so a person can find it there.
 
 Moments set by hand are as stated, per atom of one unit cell, nothing spread by symmetry: ask the user for any size or direction they have not given, never make one up.`;
 

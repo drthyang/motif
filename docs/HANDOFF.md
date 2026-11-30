@@ -134,7 +134,7 @@ main 0df1af3, clean, CI green (check, Firefox on Linux, deploy). Nothing uncommi
   lines (backup bundle in ~/.local/share/motif-backup/2026-11-26/); CI now fails on any `Co-Authored-By:` or
   "Generated with" line.
 - **Done today**, each with its checks (docs/CONVENTIONS.md has every one):
-  - camera defaults recorded as the user's decision; MCP server (`src/mcp/`, 20 tools, page-vs-server SVG parity);
+  - camera defaults recorded as the user's decision; MCP server (`src/mcp/`, 21 tools with `save_project` since 2026-11-30, page-vs-server SVG parity);
     the page's stale-canvas fit fixed;
   - copyright review: third-party licences shipped (`public/third-party-licenses.txt`, footer "Licences"),
     citations and a not-affiliated line in the README;
@@ -156,7 +156,7 @@ main 0df1af3, clean, CI green (check, Firefox on Linux, deploy). Nothing uncommi
 ## Open items (none started; ask or wait for the Session monitor)
 
 - **Hub registration**: MOTIF is public now, so a separate agent may register it in scattering-agent-tools from
-  docs/HUB-REGISTRATION.md (20 tools; `min_version` 0.1.0 can be added). MOTIF does not edit that repo.
+  docs/HUB-REGISTRATION.md (21 tools; `min_version` 0.1.0 can be added). MOTIF does not edit that repo.
 - **GitHub Release for v0.1.0**: optional; only the tag exists.
 - **Footer licence**: the footer says "AGPL-3.0" while the licence is AGPL-3.0-or-later; whether to write "or later".
 - **Assistant width drift**: a local model sometimes picks half a column width unasked (2 of 6 trial rounds); the

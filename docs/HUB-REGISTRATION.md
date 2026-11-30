@@ -52,13 +52,14 @@ npm run -s mcp                                    # build, then serve (-s: npm p
 - Node: tried on 24. The bundle holds the MCP SDK, zod and the five feature examples, so it runs from any folder.
 - Nothing leaves the computer: no network, no model; the client's agent calls the tools.
 
-## The tools (20)
+## The tools (21)
 
 | Tool | Title |
 |---|---|
 | `open_file` | Open a structure file |
 | `open_example` | Open a feature example |
 | `save_figure` | Save the figure (SVG) |
+| `save_project` | Save the project (.motif) |
 | `save_structure` | Save the structure |
 | `describe_figure` | Describe the figure |
 | `find_setting` | Find a setting |
@@ -78,7 +79,9 @@ npm run -s mcp                                    # build, then serve (-s: npm p
 | `remove_orbitals` | Remove orbitals |
 
 The server holds one figure. The last sixteen are the in-page assistant's tools with the same descriptions,
-schemas, checks and answers (`src/agent/tools.ts`); the first four are the server's own (`src/mcp/registry.ts`).
+schemas, checks and answers (`src/agent/tools.ts`); the first five are the server's own (`src/mcp/registry.ts`).
+`open_file` also opens a MOTIF project (`.motif`, from the page's Save project or `save_project`) to the figure it
+holds; `save_project` writes one in the same format (`src/ui/project.ts`, format 1).
 
 ## For docs/CAPABILITIES.md in the hub
 

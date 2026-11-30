@@ -19,7 +19,9 @@
  */
 
 import { directAxes, lowIndexDirections, nearestDirection, numbersFromView, openingNumbers, presetView, VIEW_PRESETS, directionVector, viewAlong, viewFromNumbers, writeDirection, writeView, type Axis, type Direction, type ViewPreset } from "../render/camera";
-import { DEFAULT_CANVAS, fitView, renderSvg, steadyFit, type Canvas, type PhysicalSize } from "../render/svg";
+import { DEFAULT_CANVAS, fitView, renderSvg, steadyFit, structureCentre, type Canvas, type PhysicalSize } from "../render/svg";
+import { isZoomed, NO_ZOOM, zoomedFit, type Zoom } from "../render/zoom";
+import { readProject, type Project } from "../ui/project";
 import type { View } from "../render/view";
 import { buildScene, DEFAULT_DISPLACEMENT_COLOUR, DEFAULT_DISPLACEMENT_LENGTH, DEFAULT_DISPLACEMENT_THICKNESS, DEFAULT_MOMENT_TAIL, DEFAULT_ORBITAL_COLOURS, DEFAULT_ORBITAL_OPACITY, DEFAULT_ORBITAL_OUTLINE_WIDTH, DEFAULT_ORBITAL_SIZE, DEFAULT_SPEC, ORBITAL_OUTLINE_WIDTH_RANGE, DEFAULT_STICK, largestDisplacement, largestMoment, MATERIALS, type ArrowStyle, type Look, type OrbitalRule, type Scene } from "../scene/scene";
 import { DEFAULT_ISO } from "../scene/orbitals";
@@ -190,6 +192,9 @@ interface LookState {
   colour?: string;
   radiusText?: string;
   hidden?: boolean;
+  /** The name in the legend, and the order of a shared site's parts (App.tsx, looks). */
+  name?: string;
+  orderText?: string;
 }
 
 /** The figure's state, and the page's operations on it. */
@@ -197,6 +202,9 @@ export class Figure implements Page {
   private settings: Record<string, unknown> = defaultSettings();
   private structure: Structure | null = null;
   private fileName = "";
+  /** The text of the file opened, and whether an RMC file was folded: what a project keeps. */
+  private fileText = "";
+  private fold = false;
   private view: View = viewFromNumbers(directAxes({ a: 1, b: 1, c: 1, alpha: 90, beta: 90, gamma: 90 }), { up: 2, turn: 0, tilt: 0, roll: 0 });
   private upAxis: Axis = 2;
   private rangeText: string[] = [...ONE_CELL_TEXT];
@@ -206,6 +214,9 @@ export class Figure implements Page {
   private orbitalRules: OrbitalRuleState[] = [];
   private momentRules: readonly MomentRule[] | null = null;
   private showMoments = true;
+  private showDisplacements = true;
+  private arrowStyleChoice: ArrowStyle | null = null;
+  private zoom: Zoom = NO_ZOOM;
   private modesOn: boolean[] = [];
   private journalChoice = "";
   private journalPart: PartId = "1";
@@ -224,6 +235,8 @@ export class Figure implements Page {
     const opening = directAxes(read.cell);
     this.structure = read;
     this.fileName = name;
+    this.fileText = text;
+    this.fold = fold;
     this.view = viewFromNumbers(opening, keepView ? this.lastNumbers : openingNumbers(opening));
     this.rangeText = [...ONE_CELL_TEXT];
     this.settings["showCell"] = !read.molecule;
@@ -236,6 +249,9 @@ export class Figure implements Page {
     this.orbitalRules = [];
     this.momentRules = null;
     this.showMoments = true;
+    this.showDisplacements = true;
+    this.arrowStyleChoice = null;
+    this.zoom = NO_ZOOM;
     this.modesOn = read.distortion?.modes.map(() => true) ?? [];
     if (!keepView) this.upAxis = 2;
     this.cache = null;
@@ -276,6 +292,64 @@ export class Figure implements Page {
     return read;
   }
 
+  // ---- Projects (.motif; ui/project.ts)
+
+  /** Open a MOTIF project as the page does (App.tsx, openFile and the project-state effect): its structure file, then its state. */
+  openProject(text: string): Structure {
+    const project = readProject(text);
+    const read = this.open(project.file.text, project.file.name, project.fold);
+    const p = project.state;
+    const { savedViews: _views, elementLooks: _looks, ...settings } = p.settings as Record<string, unknown>;
+    for (const [key, value] of Object.entries(settings)) if (VALID[key]?.(value)) this.settings[key] = value;
+    const str = (v: unknown) => typeof v === "string";
+    const num = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+    const rec = (v: unknown) => (typeof v === "object" && v !== null ? (v as Record<string, unknown>) : {});
+    this.looks = { ...(p.looks as Record<string, LookState>) };
+    this.rules = p.bondRules.filter((r) => str(rec(r)["centre"]) && str(rec(r)["neighbour"]) && num(rec(r)["max"])).map((r) => ({ maxText: String(rec(r)["max"]), ...rec(r) })) as Rule[];
+    this.angleRules = p.angleRules.filter((r) => str(rec(r)["centre"]) && Array.isArray(rec(r)["ends"]) && str(rec(r)["minText"]) && str(rec(r)["maxText"])) as AngleState[];
+    this.orbitalRules = p.orbitalRules.filter((r) => str(rec(r)["species"]) && Array.isArray(rec(r)["orbitals"]) && str(rec(r)["sizeText"]) && Array.isArray(rec(r)["colours"])) as OrbitalRuleState[];
+    this.momentRules = p.momentRules ? (p.momentRules.filter((r) => str(rec(r)["element"]) && num(rec(r)["size"]) && Array.isArray(rec(r)["along"])) as unknown as MomentRule[]) : null;
+    this.showMoments = p.showMoments;
+    this.showDisplacements = p.showDisplacements;
+    if (read.distortion && p.modesOn.length === read.distortion.modes.length) this.modesOn = [...p.modesOn];
+    this.arrowStyleChoice = p.arrowStyleChoice as ArrowStyle | null;
+    this.rangeText = [...p.rangeText];
+    if (p.view.length === 3) this.view = p.view as unknown as View;
+    this.upAxis = p.upAxis as Axis;
+    this.zoom = { ...p.zoom };
+    this.journalChoice = p.journalChoice;
+    this.journalPart = p.journalPart as PartId;
+    this.cache = null;
+    return read;
+  }
+
+  /** The figure as a MOTIF project, as the page's Save project writes it (App.tsx, currentProject). */
+  project(): Project {
+    if (!this.structure || !this.fileText) throw new Error("No structure is open.");
+    return {
+      file: { name: this.fileName, text: this.fileText },
+      fold: this.fold,
+      state: {
+        settings: { ...this.settings },
+        looks: JSON.parse(JSON.stringify(this.looks)) as Record<string, unknown>,
+        bondRules: JSON.parse(JSON.stringify(this.rules)) as unknown[],
+        angleRules: JSON.parse(JSON.stringify(this.angleRules)) as unknown[],
+        orbitalRules: JSON.parse(JSON.stringify(this.orbitalRules)) as unknown[],
+        momentRules: this.momentRules ? [...this.momentRules] : null,
+        showMoments: this.showMoments,
+        showDisplacements: this.showDisplacements,
+        modesOn: [...this.modesOn],
+        arrowStyleChoice: this.arrowStyleChoice,
+        rangeText: [...this.rangeText],
+        view: this.view.map((r) => [...r]),
+        upAxis: this.upAxis,
+        zoom: { ...this.zoom },
+        journalChoice: this.journalChoice,
+        journalPart: this.journalPart,
+      },
+    };
+  }
+
   // ---- What is drawn
 
   private setting<T>(name: string): T {
@@ -306,8 +380,10 @@ export class Figure implements Page {
       const radius = Number(look.radiusText);
       out[key] = {
         ...(look.hidden ? { hidden: true } : {}),
+        ...(look.orderText !== undefined ? { order: look.orderText.split(/[\s,/]+/).filter(Boolean) } : {}),
         ...(look.colour !== undefined ? { colour: look.colour } : {}),
         ...(look.radiusText !== undefined && look.radiusText.trim() !== "" && radius >= 0.05 && radius <= 5 ? { radius } : {}),
+        ...(look.name !== undefined && look.name.trim() !== "" ? { name: look.name.trim() } : {}),
       };
     }
     return out;
@@ -317,7 +393,7 @@ export class Figure implements Page {
   scene(): Scene {
     const structure = this.structure;
     if (!structure) throw new Error("No structure is open.");
-    const key = [JSON.stringify(this.settings), this.rangeText.join(" "), JSON.stringify(this.rules), JSON.stringify(this.looks), JSON.stringify(this.angleRules), JSON.stringify(this.orbitalRules), JSON.stringify(this.momentRules), this.showMoments, this.modesOn.join()];
+    const key = [JSON.stringify(this.settings), this.rangeText.join(" "), JSON.stringify(this.rules), JSON.stringify(this.looks), JSON.stringify(this.angleRules), JSON.stringify(this.orbitalRules), JSON.stringify(this.momentRules), this.showMoments, this.showDisplacements, this.arrowStyleChoice, this.modesOn.join()];
     if (this.cache && this.cache.key.every((k, i) => k === key[i])) return this.cache.scene;
     const range = this.range();
     if (!range) throw new Error("Fill in all six limits of the cells shown.");
@@ -365,7 +441,9 @@ export class Figure implements Page {
       x: indices(r.xText),
       ...(r.zMode && r.zMode !== "uvw" && r.zNeighbour ? { zFrom: { neighbour: r.zNeighbour, mode: r.zMode } } : {}),
     }));
-    const arrowStyle: ArrowStyle | null = largestMoment(structure) > 0 ? "moment" : largestDisplacement(structure) > 0 ? "displacement" : null;
+    // As the page (App.tsx, arrowStyle): the file's own kind of arrow unless another was chosen.
+    const arrowSource: ArrowStyle | null = largestMoment(structure) > 0 ? "moment" : largestDisplacement(structure) > 0 ? "displacement" : null;
+    const arrowStyle: ArrowStyle | null = arrowSource ? (this.arrowStyleChoice ?? arrowSource) : null;
     const scene = buildScene(this.drawnStructure() ?? structure, {
       range,
       bonds,
@@ -379,7 +457,7 @@ export class Figure implements Page {
         ? { orbitalOutline: { width: text("orbitalOutlineWidth") >= ORBITAL_OUTLINE_WIDTH_RANGE[0] && text("orbitalOutlineWidth") <= ORBITAL_OUTLINE_WIDTH_RANGE[1] ? text("orbitalOutlineWidth") : DEFAULT_ORBITAL_OUTLINE_WIDTH, ...(s["orbitalOutlineColour"] ? { colour: s["orbitalOutlineColour"] as string } : {}) } }
         : {}),
       showMoments: this.showMoments,
-      showDisplacements: true,
+      showDisplacements: this.showDisplacements,
       displacementLength: text("displacementLength") > 0 && text("displacementLength") <= 20 ? text("displacementLength") : DEFAULT_DISPLACEMENT_LENGTH,
       displacementColour: s["displacementColour"] as string,
       displacementThickness: text("displacementThickness") >= 0.02 && text("displacementThickness") <= 2 ? text("displacementThickness") : DEFAULT_DISPLACEMENT_THICKNESS,
@@ -440,15 +518,17 @@ export class Figure implements Page {
     return { ...DEFAULT_CANVAS, width, height, physical: physical ?? undefined };
   }
 
-  /** The figure as the page saves it ("Save" › SVG, nothing zoomed). */
+  /** The figure as the page saves it ("Save" › SVG; App.tsx, fit and figureToSave): zoomed as a project left it. */
   svg(): string {
     const scene = this.scene();
     const canvas = this.canvas();
     const mode = this.setting<string>("scaleMode");
     const fixed = Number(this.settings["fixedScale"]);
     const fixedScale = fixed >= 2 && fixed <= 1000 ? fixed : 60;
-    const fit = mode === "outline" ? fitView(scene, this.view, canvas) : steadyFit(scene, canvas, mode === "fixed" ? fixedScale : undefined);
-    return renderSvg(scene, this.view, { ...canvas, background: this.setting<boolean>("transparent") ? null : "#ffffff" }, fit);
+    const base = mode === "outline" ? fitView(scene, this.view, canvas) : steadyFit(scene, canvas, mode === "fixed" ? fixedScale : undefined);
+    const options = { ...canvas, background: this.setting<boolean>("transparent") ? null : "#ffffff" };
+    if (isZoomed(this.zoom) && !this.setting<boolean>("saveZoomed")) return renderSvg(scene, this.view, options);
+    return renderSvg(scene, this.view, options, zoomedFit(base, this.zoom, structureCentre(scene, canvas)));
   }
 
   /** The base of a saved file's name: the file opened, without its extension. */

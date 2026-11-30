@@ -787,16 +787,20 @@ where each control is, so the user learns where to find it.
   examples inside it. How the hub starts it: docs/HUB-REGISTRATION.md.
 - Tools: the in-page assistant's, unchanged (same descriptions, checks and answers), plus `open_file` and
   `open_example` (as the page opens a file or a numbered card), `save_figure` (the SVG exactly as the page's Save ›
-  SVG) and `save_structure` (one cell, as on the page, written to a folder).
+  SVG), `save_structure` (one cell, as on the page, written to a folder) and `save_project` (2026-11-30, the hub's
+  request: a `.motif` project exactly as the page's Save project writes it, `src/ui/project.ts`, same format and
+  version). `open_file` opens a project as the page does: its structure file, then every choice in it, zoom included.
 - Files only inside the folders in `MOTIF_ROOTS` (else the folder it is started in, never the filesystem root or the
   home folder); links followed before the check; nothing replaced unless asked, never written through a link.
 - The headless figure mirrors the page (the user's choice "A": App.tsx keeps its own mapping). What the server
-  cannot have: the frame's shape (no size on paper and shape "free" gives 1440 × 1100), the zoom (none), and a
+  cannot have: the frame's shape (no size on paper and shape "free" gives 1440 × 1100), a zoom of its own (only one
+  brought by a project), and a
   font's measured capital height (0.72 of the size, the page's fallback; it matters only for a journal that states
   its capitals in mm).
 - Checked: `tests/mcp.test.ts` (folders, tool list, settings list against the assistant's catalogue, the tools through
   an in-memory MCP client); `scripts/browser_check.cjs` part 5 builds the bundle, runs it over stdio, and requires its
-  SVG to equal the page's, byte for byte, for olivine and the five feature examples. Any setting added to the page
+  SVG to equal the page's, byte for byte, for olivine and the five feature examples, and for a project saved by the
+  page and opened by the server (and the server's project opened by the page). Any setting added to the page
   that changes the saved figure must be added to `src/mcp/figure.ts`, or that check fails.
 - **The drawer on its own** (2026-11-26, the user's layout): the conversation is only in the drawer at the foot of the
   side panel, under every tab including Assistant; the Assistant tab holds only the connection. At the drawer's foot,
