@@ -244,6 +244,8 @@ let gpu = true;
         await call("change_settings", { changes: { showWholeCell: true } });
       }, "wholecell");
       check("MCP server SVG = page SVG: a cell box round a slab", same(fromPage, fromServer) && fromPage.includes('class="cell"'), `${fromPage.length} and ${fromServer.length} bytes`);
+      // The server keeps its settings between calls (the page is reloaded for each case): put this one back.
+      await call("change_settings", { changes: { showWholeCell: false } });
     }
     // And one with the orbital outline on (Visual › Orbitals), on the orbital-order example.
     const orbital = features.findIndex((f) => f.orbitals);
