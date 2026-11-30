@@ -62,6 +62,8 @@ export const KNOBS: readonly Knob[] = [
   { name: "fontFamily", place: "Visual › Lettering", says: "font of the legend, axis letters and angle labels", values: 'a font name, e.g. "Open Sans", "Helvetica Neue", "Arial"' },
   { name: "customFont", place: "Visual › Lettering", says: "the font is typed by name rather than chosen from the list", values: BOOL },
   { name: "letterWeight", place: "Visual › Lettering", says: "weight of the lettering", values: "400 (regular), 500 (medium) or 800 (heavy)" },
+  { name: "siteLabels", place: "Visual › Lettering", says: "write each atom's site label (Fe1, Fe2, O3, …) beside it", values: BOOL },
+  { name: "siteLabelPt", place: "Visual › Lettering", says: "size of the site labels, in pt", values: 'a number as text, e.g. "7"', range: [1, 400] },
   { name: "textSizes", place: "Visual › Lettering", says: "text sizes (font size) in pt of the legend, axis letters and angle labels", values: '{"legend": "7", "axes": "7", "angle": "7"} (text; "" for automatic)' },
   { name: "canvasFixed", place: "Layout › Canvas", says: "the figure has a size on paper (else it fits the frame)", values: BOOL },
   { name: "canvasUnit", place: "Layout › Canvas", says: "unit of the size on paper", values: '"cm" or "in"' },

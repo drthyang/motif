@@ -253,6 +253,8 @@ export interface Scene {
   readonly legendFontPt?: number | null;
   readonly axesFontPt?: number | null;
   readonly angleFontPt?: number | null;
+  /** Site labels beside the atoms (Fe1, Fe2, …), and their size in pt (absent: none). */
+  readonly siteLabels?: { readonly pt: number };
   /** Legend entries, in file order: one per name. Empty when the legend is off. */
   readonly legend: readonly LegendEntry[];
   /** The directions of the cell axes a, b, c as unit vectors in angstrom space. Empty when the axes are off. */
@@ -447,6 +449,8 @@ export interface SceneSpec {
   readonly legendFontPt: number | null;
   readonly axesFontPt: number | null;
   readonly angleFontPt: number | null;
+  /** Write each atom's site label beside it, at this size in pt (absent: no labels; the user's request, 2026-11-30). */
+  readonly siteLabelPt?: number;
   /** Draw a row of spheres with their names under the structure. */
   readonly showLegend: boolean;
   /** Draw the a, b, c arrows under the structure. */
@@ -851,7 +855,7 @@ export function buildScene(structure: Structure, spec: SceneSpec = DEFAULT_SPEC)
     const rule = polygonSpecs[k]!.rule;
     if (ruleInfo[rule] && ruleInfo[rule]!.fillColour === undefined) ruleInfo[rule] = { ...ruleInfo[rule]!, fillColour: p.colour };
   });
-  return { spheres, sticks, cellEdges, stickStyles, ruleInfo, bands, polygons, ...(polyhedra.length ? { polyhedra } : {}), sectors, angleKinds: angleKinds(atoms, allAngles), styles, centre, extent, ...(orbitals.length ? { orbitals } : {}), ...(spec.orbitalOutline && orbitals.length ? { orbitalOutline: spec.orbitalOutline } : {}), arrows, arrowColour: spec.momentColour, arrowThickness: spec.momentThickness, arrowHeadSize: spec.momentHeadSize, axesHeadSize: spec.axesHeadSize, axesColours: spec.axesColoured ? spec.axesColours : undefined, arrowOutline: spec.momentOutline, axesOutline: spec.axesOutline, axesKeepReadable: spec.axesKeepReadable, atomMaterial: spec.atomMaterial, arrowMaterial: spec.arrowMaterial, bondMaterial: spec.bondMaterial, bondOutline: spec.bondOutline, cellStyle: spec.cellStyle, cellWidth: spec.cellWidth, glassOpacity: spec.glassOpacity, letterWeight: spec.letterWeight, fontFamily: spec.fontFamily, legendFollowsZoom: spec.legendFollowsZoom, legendSize: spec.legendSize, axesSize: spec.axesSize, legendFontPt: spec.legendFontPt, axesFontPt: spec.axesFontPt, angleFontPt: spec.angleFontPt, legend, axes, warnings: [...warnings, ...arrowNote] };
+  return { spheres, sticks, cellEdges, stickStyles, ruleInfo, bands, polygons, ...(polyhedra.length ? { polyhedra } : {}), sectors, angleKinds: angleKinds(atoms, allAngles), styles, centre, extent, ...(orbitals.length ? { orbitals } : {}), ...(spec.orbitalOutline && orbitals.length ? { orbitalOutline: spec.orbitalOutline } : {}), arrows, arrowColour: spec.momentColour, arrowThickness: spec.momentThickness, arrowHeadSize: spec.momentHeadSize, axesHeadSize: spec.axesHeadSize, axesColours: spec.axesColoured ? spec.axesColours : undefined, arrowOutline: spec.momentOutline, axesOutline: spec.axesOutline, axesKeepReadable: spec.axesKeepReadable, atomMaterial: spec.atomMaterial, arrowMaterial: spec.arrowMaterial, bondMaterial: spec.bondMaterial, bondOutline: spec.bondOutline, cellStyle: spec.cellStyle, cellWidth: spec.cellWidth, glassOpacity: spec.glassOpacity, letterWeight: spec.letterWeight, fontFamily: spec.fontFamily, legendFollowsZoom: spec.legendFollowsZoom, legendSize: spec.legendSize, axesSize: spec.axesSize, legendFontPt: spec.legendFontPt, axesFontPt: spec.axesFontPt, angleFontPt: spec.angleFontPt, ...(spec.siteLabelPt !== undefined ? { siteLabels: { pt: spec.siteLabelPt } } : {}), legend, axes, warnings: [...warnings, ...arrowNote] };
 }
 
 /**

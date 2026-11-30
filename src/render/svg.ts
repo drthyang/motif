@@ -1964,6 +1964,18 @@ export function renderSvg(scene: Scene, view: View, canvas: Canvas = DEFAULT_CAN
       out += `<line class="${d.kind}" x1="${n1(d.x1)}" y1="${n1(d.y1)}" x2="${n1(d.x2)}" y2="${n1(d.y2)}" ${look}/>\n`;
     }
   }
+  // Site labels (Fe1, Fe2, …), when asked for: on top of the structure, up and to the right of each atom drawn, in the
+  // figure's lettering at the size chosen in pt, with a thin white edge so they read over atoms and bonds.
+  if (scene.siteLabels) {
+    const size = textSize(scene.siteLabels.pt, LEGEND_FONT, canvas);
+    for (const d of drawn) {
+      if (d.kind !== "sphere" || !d.label) continue;
+      const k = Math.SQRT1_2;
+      out +=
+        `<text class="site-label" x="${n1(d.x + k * d.r + 0.15 * size)}" y="${n1(d.y - k * d.r + 0.2 * size)}" font-family="${fontList(scene.fontFamily)}" font-weight="${Math.min(scene.letterWeight, 600)}" ` +
+        `font-size="${n1(size)}" fill="${LEGEND_COLOUR}" stroke="#ffffff" stroke-width="${n1(0.18 * size)}" stroke-linejoin="round" paint-order="stroke">${escapeXml(d.label)}</text>\n`;
+    }
+  }
   // Angle labels go on top of the structure, so that no atom hides a number.
   for (const d of drawn) {
     if (d.kind !== "sector" || !d.label) continue;

@@ -411,6 +411,10 @@ Structure tab; the user's choices of 2026-11-23.
   not installed are marked) or typed by name; it must be a font of the computer (the PNG is drawn from the SVG
   alone, which cannot use a font loaded by the page), and the page says when it is missing.
 - Text stays live text in the SVG; on a system without Avenir the letters look different, the drawing does not.
+- Site labels (2026-11-30, the user's choice of "Label atoms by site"): off by default; when on, every drawn atom
+  carries its site's name from the file (Fe1, O2; a shared site its joined name, Fe1/Mg1) at its upper right, live
+  text at 7 pt by default (1 to 400), with a thin white halo so it reads over bonds. In Visual › Lettering, the PNG
+  and the MCP server (`siteLabels`, `siteLabelPt`).
 
 ## Figure size, text and saving
 

@@ -347,6 +347,10 @@ export function App() {
     </>
   );
   const [fontFamily, setFontFamily] = useState(DEFAULT_SPEC.fontFamily);
+  // Site labels beside the atoms (Fe1, Fe2, …), off by default, 7 pt as the other lettering (the user's request, 2026-11-30).
+  const [siteLabels, setSiteLabels] = useState(false);
+  const [siteLabelPtText, setSiteLabelPtText] = useState("7");
+  const siteLabelPt = Number(siteLabelPtText) >= 1 && Number(siteLabelPtText) <= 400 ? Number(siteLabelPtText) : 7;
   const [customFont, setCustomFont] = useState(false);
   // Angle rules; the limits and the look are kept as typed.
   const [angleRules, setAngleRules] = useState<(AngleRule & { minText: string; maxText: string; radiusText: string; opacityText: string })[]>([]);
@@ -639,11 +643,11 @@ export function App() {
           const width = Number(r.widthText);
           return r.widthText !== undefined && width >= 0.02 && width <= 2 ? { ...r, width } : r;
         });
-      return { scene: buildScene(drawnStructure ?? structure, { range, bonds, showCell, ...(showWholeCell ? { showWholeCell } : {}), looks: sceneLooks, showVacancy, angles: sceneAngles, ...(sceneOrbitals.length ? { orbitals: sceneOrbitals } : {}), ...(orbitalOutline ? { orbitalOutline: { width: orbitalOutlineWidth, ...(orbitalOutlineColour ? { colour: orbitalOutlineColour } : {}) } } : {}), showMoments, showDisplacements, displacementLength, displacementColour, displacementThickness, ...(arrowStyle ? { arrowStyle } : {}), momentTail, momentLength, momentColour, momentThickness, momentHeadSize, axesHeadSize, axesColoured, axesColours, momentOutline, axesOutline, axesKeepReadable: axesReadable, atomMaterial, arrowMaterial, bondMaterial, bondOutline, cellStyle, cellWidth, glassOpacity, letterWeight, fontFamily, legendFollowsZoom: legendFollows, legendSize, axesSize, legendFontPt, axesFontPt, angleFontPt, showLegend, showAxes }), rangeError: "" };
+      return { scene: buildScene(drawnStructure ?? structure, { range, bonds, showCell, ...(showWholeCell ? { showWholeCell } : {}), looks: sceneLooks, showVacancy, angles: sceneAngles, ...(sceneOrbitals.length ? { orbitals: sceneOrbitals } : {}), ...(orbitalOutline ? { orbitalOutline: { width: orbitalOutlineWidth, ...(orbitalOutlineColour ? { colour: orbitalOutlineColour } : {}) } } : {}), showMoments, showDisplacements, displacementLength, displacementColour, displacementThickness, ...(arrowStyle ? { arrowStyle } : {}), momentTail, momentLength, momentColour, momentThickness, momentHeadSize, axesHeadSize, axesColoured, axesColours, momentOutline, axesOutline, axesKeepReadable: axesReadable, atomMaterial, arrowMaterial, bondMaterial, bondOutline, cellStyle, cellWidth, glassOpacity, letterWeight, fontFamily, legendFollowsZoom: legendFollows, legendSize, axesSize, legendFontPt, axesFontPt, angleFontPt, ...(siteLabels ? { siteLabelPt } : {}), showLegend, showAxes }), rangeError: "" };
     } catch (e) {
       return { scene: lastScene.current, rangeError: e instanceof Error ? e.message : String(e) };
     }
-  }, [sceneOrbitals, orbitalOutline, orbitalOutlineWidth, orbitalOutlineColour, drawnStructure, showDisplacements, displacementLength, displacementColour, displacementThickness, arrowStyle, momentTail, structure, rangeText, repeatBoundary, bondRules, showCell, showWholeCell, sceneLooks, showVacancy, sceneAngles, showMoments, momentLength, momentColour, momentThickness, momentHeadSize, axesHeadSize, axesColoured, axesColours, momentOutline, axesOutline, axesReadable, atomMaterial, arrowMaterial, bondMaterial, bondOutline, cellStyle, cellWidth, glassOpacity, letterWeight, fontFamily, legendFollows, legendSize, axesSize, legendFontPt, axesFontPt, angleFontPt, showLegend, showAxes]);
+  }, [sceneOrbitals, orbitalOutline, orbitalOutlineWidth, orbitalOutlineColour, drawnStructure, showDisplacements, displacementLength, displacementColour, displacementThickness, arrowStyle, momentTail, structure, rangeText, repeatBoundary, bondRules, showCell, showWholeCell, sceneLooks, showVacancy, sceneAngles, showMoments, momentLength, momentColour, momentThickness, momentHeadSize, axesHeadSize, axesColoured, axesColours, momentOutline, axesOutline, axesReadable, atomMaterial, arrowMaterial, bondMaterial, bondOutline, cellStyle, cellWidth, glassOpacity, letterWeight, fontFamily, legendFollows, legendSize, axesSize, legendFontPt, axesFontPt, angleFontPt, siteLabels, siteLabelPt, showLegend, showAxes]);
   // Every pair of elements in the file, with the distances between them (a guide for the bond length).
   const pairs = useMemo(() => {
     if (!structure) return [];
@@ -1059,6 +1063,8 @@ export function App() {
     customFont: field(customFont, setCustomFont, isBool),
     letterWeight: field(letterWeight, setLetterWeight, oneOf(400, 500, 800)),
     textSizes: field(fontPtText, setFontPtText, textRecord(["legend", "axes", "angle"])),
+    siteLabels: field(siteLabels, setSiteLabels, isBool),
+    siteLabelPt: field(siteLabelPtText, setSiteLabelPtText, isText),
     // Layout and saving
     canvasFixed: field(canvasFixed, setCanvasFixed, isBool),
     canvasUnit: field(canvasUnit, setCanvasUnit, oneOf("cm", "in")),
@@ -2581,6 +2587,17 @@ goTo(presetView(structure.cell, e.target.value as ViewPreset));
               </label>
             </Section>
             <Section tab="visual" title="Lettering" hint="A text size in pt is exact in the saved figure: with a size on paper, 9 pt is 9 pt there; with Fit the frame, 1 px of the figure counts as 1 pt (as Keynote and Illustrator place an SVG). The font must be a font of this computer: the PNG is drawn from the SVG alone, which cannot use a font loaded by the page. Text stays live text in the SVG.">
+              <label className="row" title="Write each atom's site label from the file (Fe1, Fe2, O3, …) beside it, in this lettering, on top of the structure">
+                <input type="checkbox" data-testid="site-labels" checked={siteLabels} onChange={(e) => setSiteLabels(e.target.checked)} />
+                Site labels (Fe1, Fe2, …)
+              </label>
+              {siteLabels && (
+                <div className="row">
+                  <span className="lab">label size</span>
+                  <input type="number" step={0.5} min={1} max={400} data-testid="site-label-pt" title="Size of the site labels, in pt" value={siteLabelPtText} onChange={(e) => setSiteLabelPtText(e.target.value)} />
+                  <span className="unit">pt</span>
+                </div>
+              )}
               <div className="row">
                 <span className="lab">font</span>
                 <select

@@ -94,6 +94,8 @@ export function defaultSettings(): Record<string, unknown> {
     letterWeight: DEFAULT_SPEC.letterWeight,
     // Nature asks for 5 to 7 pt (the user's choice, 2026-11-23).
     textSizes: { legend: "7", axes: "7", angle: "7" },
+    siteLabels: false,
+    siteLabelPt: "7",
     // A Nature single column, 89 mm wide, 4:3 (the user's choice, 2026-11-23).
     canvasFixed: true,
     canvasUnit: "cm",
@@ -157,6 +159,8 @@ const VALID: Readonly<Record<string, (v: unknown) => boolean>> = {
   customFont: isBool,
   letterWeight: oneOf(400, 500, 800),
   textSizes: textRecord(["legend", "axes", "angle"]),
+  siteLabels: isBool,
+  siteLabelPt: isText,
   canvasFixed: isBool,
   canvasUnit: oneOf("cm", "in"),
   canvasSize: textsOf(2),
@@ -406,6 +410,7 @@ export class Figure implements Page {
       legendFontPt: fontPt(pt.legend),
       axesFontPt: fontPt(pt.axes),
       angleFontPt: fontPt(pt.angle),
+      ...(s["siteLabels"] === true ? { siteLabelPt: text("siteLabelPt") >= 1 && text("siteLabelPt") <= 400 ? text("siteLabelPt") : 7 } : {}),
       showLegend: s["showLegend"] as boolean,
       showAxes: s["showAxes"] as boolean,
     });

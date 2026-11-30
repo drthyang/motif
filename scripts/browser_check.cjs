@@ -239,6 +239,22 @@ let gpu = true;
       const fromServer = await serverSvg(() => call("open_file", { path: file }), "vesta");
       check("MCP server SVG = page SVG: a VESTA file with its own look", same(fromPage, fromServer) && fromPage.includes("#0000ff"), `${fromPage.length} and ${fromServer.length} bytes`);
     }
+    // Site labels (Visual › Lettering), page and server alike.
+    {
+      await page.goto(URL_BASE);
+      await page.setInputFiles("[data-testid=file]", path.join(root, "examples", "olivine-FeMg_COD-1541262.cif"));
+      await page.waitForTimeout(1000);
+      await page.click("[data-testid=tab-visual]");
+      await page.check("[data-testid=site-labels]");
+      await page.waitForTimeout(600);
+      const fromPage = await saveSvg(page, "page-labels.svg");
+      const fromServer = await serverSvg(async () => {
+        await call("open_file", { path: "olivine-FeMg_COD-1541262.cif" });
+        await call("change_settings", { changes: { siteLabels: true } });
+      }, "labels");
+      await call("change_settings", { changes: { siteLabels: false } });
+      check("MCP server SVG = page SVG: site labels", same(fromPage, fromServer) && fromPage.includes('class="site-label"'), `${fromPage.length} and ${fromServer.length} bytes`);
+    }
     // A cell box although the range is a slab (Visual › Unit cell, "Also when the range is smaller than a cell").
     {
       await page.goto(URL_BASE);

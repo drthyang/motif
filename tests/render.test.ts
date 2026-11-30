@@ -194,4 +194,24 @@ describe("drawing", () => {
       expect(svg).not.toContain("NaN");
     }
   });
+
+  it("site labels, when asked for: one per atom drawn, its site label from the file, escaped, at the size in pt", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { readCif } = await import("../src/structure/readCif");
+    const { buildScene, DEFAULT_SPEC } = await import("../src/scene/scene");
+    const { renderSvg, DEFAULT_CANVAS, ptPerUnit, layoutAll } = await import("../src/render/svg");
+    const { DEFAULT_VIEW } = await import("../src/render/view");
+    const s = readCif(readFileSync("examples/olivine-FeMg_COD-1541262.cif", "utf8"));
+    const off = renderSvg(buildScene(s, DEFAULT_SPEC), DEFAULT_VIEW);
+    expect(off).not.toContain('class="site-label"');
+    const scene = buildScene(s, { ...DEFAULT_SPEC, siteLabelPt: 7 });
+    const svg = renderSvg(scene, DEFAULT_VIEW);
+    const labels = [...svg.matchAll(/<text class="site-label"[^>]*font-size="([\d.]+)"[^>]*>([^<]*)<\/text>/g)];
+    expect(labels.length).toBe(layoutAll(scene, DEFAULT_VIEW, DEFAULT_CANVAS).filter((d) => d.kind === "sphere").length);
+    // Shared sites carry their joined label (Fe1/Mg1), as the page names them.
+    expect(new Set(labels.map((m) => m[2]))).toEqual(new Set(["Si1", "O1", "O2", "O3", "Fe1/Mg1", "Fe2/Mg2"]));
+    expect(Number(labels[0]![1]) * ptPerUnit(DEFAULT_CANVAS)).toBeCloseTo(7, 1);
+    const odd = { ...s, sites: s.sites.map((x, k) => (k === 0 ? { ...x, label: "Si<1>&" } : x)) };
+    expect(renderSvg(buildScene(odd, { ...DEFAULT_SPEC, siteLabelPt: 7 }), DEFAULT_VIEW)).toContain(">Si&lt;1&gt;&amp;</text>");
+  });
 });
