@@ -429,6 +429,8 @@ Structure tab; the user's choices of 2026-11-23.
   at exactly that size, and the PNG is that size at a chosen dpi (300 by default), with the dpi written in
   the file.
 - The page shows the whole canvas, as large as the frame allows.
+- **Background.** White by default (the user's choice, 2026-11-30; transparent until then); "Transparent" beside
+  the save buttons leaves the saved SVG and PNG without a background.
 - **Journal templates** (Layout tab, Canvas, "journal"; 2026-11-23). Choosing one sets the size on paper to
   the width the journal asks for, keeping the chosen shape, sets the legend, axis and angle text to the
   journal's size in pt, and shows the journal's limits. The choice is made in steps: publisher, journal, column

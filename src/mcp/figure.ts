@@ -103,7 +103,7 @@ export function defaultSettings(): Record<string, unknown> {
     aspect: "4:3",
     portrait: false,
     dpi: "300",
-    transparent: true,
+    transparent: false,
     pngWidth: 2880,
     saveZoomed: true,
     scaleMode: "outline",

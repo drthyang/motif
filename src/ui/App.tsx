@@ -150,7 +150,7 @@ export function App() {
   // A PNG of a size on paper: exactly that size at the dpi given.
   const perInch = physical ? (physical.unit === "in" ? 1 : 1 / 2.54) : 0;
   const pngSize: [number, number] = physical ? [Math.round(physical.width * perInch * dpi), Math.round(physical.height * perInch * dpi)] : [0, 0];
-  const [transparent, setTransparent] = useState(true);
+  const [transparent, setTransparent] = useState(false);
   const [pngWidth, setPngWidth] = useState(2880);
   const [over, setOver] = useState(false);
   const [tab, setTab] = useState<TabId>("structure");
