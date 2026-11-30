@@ -85,4 +85,22 @@ describe("range, against gemmi (scripts/gemmi_ranges.py)", () => {
     const s = structure("quartz_COD-9009666");
     for (const sphere of buildScene(s).spheres) expect(sphere.centre).toEqual(fractionalToCartesian(s.cell, sphere.frac!));
   });
+
+  it("a whole cell box even when the range holds no whole cell, if asked (the user's request, 2026-11-30)", async () => {
+    const { cellEdgesInRange } = await import("../src/scene/scene");
+    const { readCif } = await import("../src/structure/readCif");
+    const { readFileSync } = await import("node:fs");
+    const s = readCif(readFileSync("examples/perovskite-SrTiO3_COD-9006864.cif", "utf8"));
+    const slab = { from: [0, 0, -0.06] as const, to: [2, 2, 0.06] as const, boundary: "both" as const };
+    // Off: no whole cell along c, no box. On: the 2 x 2 x 1 cells, along c the cell holding the slab's middle (0 to 1).
+    expect(cellEdgesInRange(s, slab)).toEqual([]);
+    const box = cellEdgesInRange(s, slab, true);
+    expect(box.length).toBe(2 * 3 * 2 + 3 * 2 * 2 + 3 * 3 * 1); // edges along a, b and c of a 2 x 2 x 1 grid
+    const zs = box.flatMap(([p, q]) => [p[2], q[2]]);
+    expect([Math.min(...zs), Math.max(...zs)]).toEqual([0, s.cell.c]);
+    // Part of one cell: that cell. Whole cells: as before.
+    expect(cellEdgesInRange(s, { from: [0.2, 0.2, 1.2], to: [0.8, 0.8, 1.8], boundary: "both" }, true).length).toBe(12);
+    const two = { from: [0, 0, 0] as const, to: [2, 1, 1] as const, boundary: "both" as const };
+    expect(cellEdgesInRange(s, two, true)).toEqual(cellEdgesInRange(s, two));
+  });
 });

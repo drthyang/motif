@@ -363,6 +363,9 @@ Structure tab; the user's choices of 2026-11-23.
 - The unit cell is drawn with the edges in front of the middle of the structure solid and those
   behind it paler and dashed, so the box reads as a solid; all dashed or all solid can be chosen,
   and the line width set.
+- **Also when the range is smaller than a cell** (2026-11-30, the user's request; off by default): along an axis
+  where the range holds no whole cell (a slab, part of a cell), the box takes the one cell that holds the middle of
+  the range along it, so a cell is always drawn (`cellEdgesInRange`, `showWholeCell`; in the MCP server too).
 
 ### Arrows
 

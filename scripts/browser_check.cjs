@@ -230,6 +230,21 @@ let gpu = true;
       const fromServer = await serverSvg(() => call("open_file", { path: file }), "vesta");
       check("MCP server SVG = page SVG: a VESTA file with its own look", same(fromPage, fromServer) && fromPage.includes("#0000ff"), `${fromPage.length} and ${fromServer.length} bytes`);
     }
+    // A cell box although the range is a slab (Visual › Unit cell, "Also when the range is smaller than a cell").
+    {
+      await page.goto(URL_BASE);
+      await page.click(`[data-testid="feature-${features[0].title}"]`);
+      await page.waitForTimeout(1200);
+      await page.click("[data-testid=tab-visual]");
+      await page.check("[data-testid=show-whole-cell]");
+      await page.waitForTimeout(600);
+      const fromPage = await saveSvg(page, "page-wholecell.svg");
+      const fromServer = await serverSvg(async () => {
+        await call("open_example", { number: 1 });
+        await call("change_settings", { changes: { showWholeCell: true } });
+      }, "wholecell");
+      check("MCP server SVG = page SVG: a cell box round a slab", same(fromPage, fromServer) && fromPage.includes('class="cell"'), `${fromPage.length} and ${fromServer.length} bytes`);
+    }
     // And one with the orbital outline on (Visual › Orbitals), on the orbital-order example.
     const orbital = features.findIndex((f) => f.orbitals);
     await page.goto(URL_BASE);

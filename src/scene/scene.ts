@@ -366,6 +366,8 @@ export interface SceneSpec {
   readonly bonds: readonly BondRule[];
   /** Draw the outline of every whole unit cell inside the range. */
   readonly showCell: boolean;
+  /** Draw a unit cell even where the range holds no whole cell (absent: only whole cells inside the range). */
+  readonly showWholeCell?: boolean;
   /**
    * The user's changes to the default look, keyed by element symbol or by species ("Fe/Mg").
    * `colour` applies to an element (also inside a pie); `radius` and `name` to a species.
@@ -531,10 +533,17 @@ function styleOf(atom: CellAtom, spec: SceneSpec): { key: string; style: SphereS
  * The edges of every whole unit cell that lies inside the range (cells n..n+1 with integer n),
  * each edge once. A range thinner than one cell along some axis (a slab) holds no whole cell.
  */
-export function cellEdgesInRange(structure: Structure, range: Range): [Vec3, Vec3][] {
+export function cellEdgesInRange(structure: Structure, range: Range, wholeCell = false): [Vec3, Vec3][] {
   const tol = BOUNDARY_TOLERANCE;
   const first = [0, 1, 2].map((i) => Math.ceil(range.from[i]! - tol));
   const last = [0, 1, 2].map((i) => Math.floor(range.to[i]! + tol) - 1); // origin of the last whole cell
+  // With `wholeCell` (the user's request, 2026-11-30), an axis along which the range holds no whole cell (a slab, a
+  // part of a cell) takes the one cell that contains the middle of the range along it, so a box is always drawn.
+  if (wholeCell) {
+    for (let i = 0; i < 3; i++) {
+      if (first[i]! > last[i]!) first[i] = last[i] = Math.floor((range.from[i]! + range.to[i]!) / 2);
+    }
+  }
   const edges = new Map<string, [Vec3, Vec3]>();
   for (let i = first[0]!; i <= last[0]!; i++) for (let j = first[1]!; j <= last[1]!; j++) for (let k = first[2]!; k <= last[2]!; k++) {
     for (let axis = 0; axis < 3; axis++) {
@@ -745,7 +754,7 @@ export function buildScene(structure: Structure, spec: SceneSpec = DEFAULT_SPEC)
       for (const kind of kinds) orbitals.push({ sphere: index, kind, rule: ruleIndex, frame, size: rule.size, colours: rule.colours, opacity: rule.opacity, iso: rule.iso ?? DEFAULT_ISO, texture: rule.texture ?? "soft" });
     });
   });
-  const cellEdges = spec.showCell ? cellEdgesInRange(structure, spec.range) : [];
+  const cellEdges = spec.showCell ? cellEdgesInRange(structure, spec.range, spec.showWholeCell === true) : [];
   // Middle of the bounding box of everything drawn.
   const points = [...spheres.map((s) => s.centre), ...cellEdges.flat()];
   const mid = (i: 0 | 1 | 2): number => {

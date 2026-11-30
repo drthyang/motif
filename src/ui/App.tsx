@@ -173,6 +173,8 @@ export function App() {
   const [repeatBoundary, setRepeatBoundary] = useState(true);
   const [bondRules, setBondRules] = useState<(BondRule & { maxText: string; widthText?: string })[]>([]);
   const [showCell, setShowCell] = useState(true);
+  // A cell box even when the range holds no whole cell (off by default; the user's request, 2026-11-30).
+  const [showWholeCell, setShowWholeCell] = useState(false);
   const [newPair, setNewPair] = useState("");
   // The user's changes to colours, sizes and names. Radii are kept as typed, so a box can be emptied while editing.
   // Element colours and radii from loaded settings: each newly opened file starts from them.
@@ -595,11 +597,11 @@ export function App() {
           const width = Number(r.widthText);
           return r.widthText !== undefined && width >= 0.02 && width <= 2 ? { ...r, width } : r;
         });
-      return { scene: buildScene(drawnStructure ?? structure, { range, bonds, showCell, looks: sceneLooks, showVacancy, angles: sceneAngles, ...(sceneOrbitals.length ? { orbitals: sceneOrbitals } : {}), ...(orbitalOutline ? { orbitalOutline: { width: orbitalOutlineWidth, ...(orbitalOutlineColour ? { colour: orbitalOutlineColour } : {}) } } : {}), showMoments, showDisplacements, displacementLength, displacementColour, displacementThickness, ...(arrowStyle ? { arrowStyle } : {}), momentTail, momentLength, momentColour, momentThickness, momentHeadSize, axesHeadSize, axesColoured, axesColours, momentOutline, axesOutline, axesKeepReadable: axesReadable, atomMaterial, arrowMaterial, bondMaterial, bondOutline, cellStyle, cellWidth, glassOpacity, letterWeight, fontFamily, legendFollowsZoom: legendFollows, legendSize, axesSize, legendFontPt, axesFontPt, angleFontPt, showLegend, showAxes }), rangeError: "" };
+      return { scene: buildScene(drawnStructure ?? structure, { range, bonds, showCell, ...(showWholeCell ? { showWholeCell } : {}), looks: sceneLooks, showVacancy, angles: sceneAngles, ...(sceneOrbitals.length ? { orbitals: sceneOrbitals } : {}), ...(orbitalOutline ? { orbitalOutline: { width: orbitalOutlineWidth, ...(orbitalOutlineColour ? { colour: orbitalOutlineColour } : {}) } } : {}), showMoments, showDisplacements, displacementLength, displacementColour, displacementThickness, ...(arrowStyle ? { arrowStyle } : {}), momentTail, momentLength, momentColour, momentThickness, momentHeadSize, axesHeadSize, axesColoured, axesColours, momentOutline, axesOutline, axesKeepReadable: axesReadable, atomMaterial, arrowMaterial, bondMaterial, bondOutline, cellStyle, cellWidth, glassOpacity, letterWeight, fontFamily, legendFollowsZoom: legendFollows, legendSize, axesSize, legendFontPt, axesFontPt, angleFontPt, showLegend, showAxes }), rangeError: "" };
     } catch (e) {
       return { scene: lastScene.current, rangeError: e instanceof Error ? e.message : String(e) };
     }
-  }, [sceneOrbitals, orbitalOutline, orbitalOutlineWidth, orbitalOutlineColour, drawnStructure, showDisplacements, displacementLength, displacementColour, displacementThickness, arrowStyle, momentTail, structure, rangeText, repeatBoundary, bondRules, showCell, sceneLooks, showVacancy, sceneAngles, showMoments, momentLength, momentColour, momentThickness, momentHeadSize, axesHeadSize, axesColoured, axesColours, momentOutline, axesOutline, axesReadable, atomMaterial, arrowMaterial, bondMaterial, bondOutline, cellStyle, cellWidth, glassOpacity, letterWeight, fontFamily, legendFollows, legendSize, axesSize, legendFontPt, axesFontPt, angleFontPt, showLegend, showAxes]);
+  }, [sceneOrbitals, orbitalOutline, orbitalOutlineWidth, orbitalOutlineColour, drawnStructure, showDisplacements, displacementLength, displacementColour, displacementThickness, arrowStyle, momentTail, structure, rangeText, repeatBoundary, bondRules, showCell, showWholeCell, sceneLooks, showVacancy, sceneAngles, showMoments, momentLength, momentColour, momentThickness, momentHeadSize, axesHeadSize, axesColoured, axesColours, momentOutline, axesOutline, axesReadable, atomMaterial, arrowMaterial, bondMaterial, bondOutline, cellStyle, cellWidth, glassOpacity, letterWeight, fontFamily, legendFollows, legendSize, axesSize, legendFontPt, axesFontPt, angleFontPt, showLegend, showAxes]);
   // Every pair of elements in the file, with the distances between them (a guide for the bond length).
   const pairs = useMemo(() => {
     if (!structure) return [];
@@ -988,6 +990,7 @@ export function App() {
     displacementColour: field(displacementColour, setDisplacementColour, isColour),
     displacementThickness: field(displacementThicknessText, setDisplacementThicknessText, isText),
     showCell: field(showCell, setShowCell, isBool),
+    showWholeCell: field(showWholeCell, setShowWholeCell, isBool),
     cellStyle: field(cellStyle, setCellStyle, oneOf("depth", "dashed", "solid")),
     cellWidth: field(cellWidthText, setCellWidthText, isText),
     showLegend: field(showLegend, setShowLegend, isBool),
@@ -2435,11 +2438,17 @@ goTo(presetView(structure.cell, e.target.value as ViewPreset));
                 )}
               </Section>
             )}
-            <Section tab="visual" title="Unit cell" hint="The outline is drawn for every whole cell inside the range shown (none for a slab). Near and far: the edges in front of the middle of the structure are solid, those behind it paler and dashed, so the box reads as a solid.">
+            <Section tab="visual" title="Unit cell" hint="The outline is drawn for every whole cell inside the range shown (none for a slab, unless “Also when the range is smaller than a cell” is ticked: then the cell that holds the range). Near and far: the edges in front of the middle of the structure are solid, those behind it paler and dashed, so the box reads as a solid.">
               <label className="row">
                 <input type="checkbox" data-testid="show-cell" checked={showCell} onChange={(e) => setShowCell(e.target.checked)} />
                 Outline of the unit cell
               </label>
+              {showCell && (
+                <label className="row" title="Draw a unit cell even when the range shown is smaller than one cell (a slab, part of a cell): along such an axis the cell that holds the middle of the range.">
+                  <input type="checkbox" data-testid="show-whole-cell" checked={showWholeCell} onChange={(e) => setShowWholeCell(e.target.checked)} />
+                  Also when the range is smaller than a cell
+                </label>
+              )}
               {showCell && (
                 <div className="row" title="Near and far: the edges in front of the middle of the structure are solid, those behind it paler and dashed, so the box reads as a solid. Or all dashed, or all solid.">
                   <span className="lab">lines</span>

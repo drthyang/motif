@@ -47,6 +47,7 @@ export const KNOBS: readonly Knob[] = [
   { name: "displacementColour", place: "Visual › Displacement arrows", says: "colour of the displacement arrows", values: COLOUR },
   { name: "displacementThickness", place: "Visual › Displacement arrows", says: "thickness of the displacement arrows, in angstrom", values: 'a number as text', range: [0.02, 2] },
   { name: "showCell", place: "Visual › Unit cell", says: "draw the unit cell outline", values: BOOL },
+  { name: "showWholeCell", place: "Visual › Unit cell", says: "draw a unit cell box even when the range shown is smaller than one cell (a slab)", values: BOOL },
   { name: "cellStyle", place: "Visual › Unit cell", says: "how the cell edges are drawn", values: '"depth" (near solid, far dashed), "dashed" or "solid"' },
   { name: "cellWidth", place: "Visual › Unit cell", says: "width of the cell lines, in px", values: 'a number as text, e.g. "3"', range: [0.5, 12], instead: "to hide the cell use showCell false" },
   { name: "showLegend", place: "Visual › Legend", says: "draw the legend (a sphere and name per element)", values: BOOL },
