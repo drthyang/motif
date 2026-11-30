@@ -64,6 +64,8 @@ button, .button { white-space: nowrap; }
 .notice { margin: 12px var(--edge) 0; padding: 9px 12px; border-radius: var(--radius); font-size: var(--fz-small); display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
 .notice.bad { background: var(--warn-bg); color: var(--warn-ink); }
 .notice.warn { background: var(--note-bg); color: var(--note-ink); }
+.notice.draft { align-items: center; }
+.notice .draft-actions { display: flex; gap: 8px; align-items: center; flex: none; }
 
 /* The work area: the figure, and a column of controls behind one black rule. */
 .work { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(330px, 26vw, 410px); }

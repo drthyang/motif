@@ -365,6 +365,46 @@ let gpu = true;
     await context.close();
   }
 
+  // 8. Left by accident (draft.ts): the page is left and opened again; it offers the figure back, and restoring it
+  // gives the same figure, byte for byte. Discard forgets it; Close forgets it.
+  {
+    const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 1500, height: 1000 } });
+    const page = await context.newPage();
+    await page.goto(URL_BASE);
+    check("restore: nothing offered on a first visit", (await page.locator("[data-testid=draft-offer]").count()) === 0);
+    await page.click('[data-testid="feature-Orbital order"]');
+    await page.waitForTimeout(1500);
+    await page.click("[data-testid=tab-visual]");
+    await page.check("[data-testid=site-labels]");
+    await page.check("[data-testid=orbital-outline]");
+    await page.waitForTimeout(1800);
+    const before = await saveSvg(page, "draft-before.svg");
+    await page.goto("about:blank");
+    await page.goBack();
+    await page.waitForSelector("[data-testid=draft-offer]", { timeout: 5000 }).catch(() => null);
+    const offered = await page.locator("[data-testid=draft-offer]").textContent().catch(() => "");
+    check("restore: coming back offers the figure", /Restore the figure/.test(offered ?? ""), offered ?? "");
+    await page.click("[data-testid=draft-restore]");
+    await page.waitForTimeout(2500);
+    const after = await saveSvg(page, "draft-after.svg");
+    check("restore: the restored figure is the same", before === after && before.includes("site-label"), `${before.length} and ${after.length} bytes`);
+    await page.reload();
+    await page.waitForSelector("[data-testid=draft-discard]", { timeout: 5000 });
+    await page.click("[data-testid=draft-discard]");
+    await page.waitForTimeout(500); // the browser's storage is written a moment later
+    await page.reload();
+    await page.waitForTimeout(1200);
+    check("restore: Discard forgets it", (await page.locator("[data-testid=draft-offer]").count()) === 0);
+    await page.click('[data-testid="feature-Orbital order"]');
+    await page.waitForTimeout(2500);
+    await page.click("[data-testid=close]");
+    await page.waitForTimeout(500);
+    await page.reload();
+    await page.waitForTimeout(1200);
+    check("restore: Close forgets it", (await page.locator("[data-testid=draft-offer]").count()) === 0);
+    await context.close();
+  }
+
   await browser.close();
   console.log(failures === 0 ? "all browser checks passed" : `${failures} browser check(s) FAILED`);
   process.exit(failures === 0 ? 0 : 1);

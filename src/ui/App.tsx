@@ -4,6 +4,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { svgToPng } from "../render/png";
 import { receiveFromMateria } from "./fromMateria";
+import { draftAge, dropDraft, findDraft, keepDraft, type Draft } from "./draft";
 import { isProject, projectFileName, projectText, readProject, type Project, type ProjectState } from "./project";
 import { VERSION } from "../version";
 import { previewFrame } from "../preview/data";
@@ -528,6 +529,7 @@ export function App() {
   }, []);
   /** Close the structure: back to the start page. */
   const closeStructure = () => {
+    void dropDraft(); // closed on purpose: nothing to offer back
     setFromMateria(false);
     lastFile.current = null;
     lastScene.current = null;
@@ -568,6 +570,28 @@ export function App() {
       }),
     [],
   );
+  // On opening with no structure, offer the figure kept from the last visit (draft.ts); a file opened meanwhile
+  // (by hand, an example, or from MATERIA) takes its place and the offer goes.
+  const [draftOffer, setDraftOffer] = useState<Draft | null>(null);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("from") === "materia") return;
+    void findDraft().then((draft) => {
+      if (draft && !lastFile.current) setDraftOffer(draft);
+    });
+  }, []);
+  useEffect(() => {
+    if (structure) setDraftOffer(null);
+  }, [structure]);
+  const restoreDraft = () => {
+    if (!draftOffer) return;
+    const { project } = draftOffer;
+    setDraftOffer(null);
+    openFile(projectText(project), projectFileName(project.file.name));
+  };
+  const discardDraft = () => {
+    setDraftOffer(null);
+    void dropDraft();
+  };
   /** Read the RMC configuration last opened again, folded into one cell or as the whole supercell. */
   const refold = (fold: boolean) => {
     foldRmc.current = fold;
@@ -814,17 +838,46 @@ export function App() {
     return lastStructure.current;
   }, [scene, bareScene, view, canvasOptions, fit, previewing, moving, adjusting, hasOrbitals, exactReady, exact, structure]);
   const bandSvg = useMemo(() => (scene && fit ? renderSvg(scene, view, canvasOptions, fit, "band") : ""), [scene, view, canvasOptions, fit]);
-  /** The structure file and everything set for it, as one .motif file (project.ts). */
-  const saveProject = () => {
-    if (!lastFile.current) return;
+  /** The structure file and everything set for it (project.ts), or null with no file open. */
+  const currentProject = (): Project | null => {
+    if (!lastFile.current) return null;
     const { savedViews: _views, elementLooks: _looks, ...settings } = collectSettings(settingFields);
-    const project: Project = {
+    return {
       file: lastFile.current,
       fold: foldRmc.current,
       state: { settings, looks, bondRules, angleRules, orbitalRules, momentRules: momentRules ? [...momentRules] : null, showMoments, showDisplacements, modesOn, arrowStyleChoice, rangeText, view: view.map((r) => [...r]), upAxis, zoom: { ...zoom }, journalChoice, journalPart },
     };
-    download(new Blob([projectText(project)], { type: "application/json" }), projectFileName(lastFile.current.name));
   };
+  /** The structure file and everything set for it, as one .motif file (project.ts). */
+  const saveProject = () => {
+    const project = currentProject();
+    if (project) download(new Blob([projectText(project)], { type: "application/json" }), projectFileName(project.file.name));
+  };
+  // The figure is kept in this browser as it changes (draft.ts), a second after the last change and when the page
+  // is hidden (the back button, another tab), so that leaving by accident loses nothing.
+  const currentProjectRef = useRef(currentProject);
+  currentProjectRef.current = currentProject;
+  useEffect(() => {
+    if (!scene) return;
+    const timer = window.setTimeout(() => {
+      const project = currentProjectRef.current();
+      if (project) void keepDraft(project);
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [scene, view, zoom, canvasOptions, journalChoice, journalPart, upAxis]);
+  useEffect(() => {
+    const keepNow = () => {
+      if (document.visibilityState !== "hidden") return;
+      const project = currentProjectRef.current();
+      if (project) void keepDraft(project);
+    };
+    document.addEventListener("visibilitychange", keepNow);
+    window.addEventListener("pagehide", keepNow);
+    return () => {
+      document.removeEventListener("visibilitychange", keepNow);
+      window.removeEventListener("pagehide", keepNow);
+    };
+  }, []);
   /** What "Save" writes: always the full vector figure, as shown, or (if chosen) the whole structure fitted. */
   const figureToSave = (): string => {
     if (!scene || !fit) return "";
@@ -1485,6 +1538,19 @@ export function App() {
         <div className="notice bad" data-testid="error" role="alert">
           {error}
           <button className="plain" title="Dismiss" onClick={() => setError("")}>×</button>
+        </div>
+      )}
+      {draftOffer && (
+        <div className="notice warn draft" data-testid="draft-offer" role="status">
+          <span>
+            Restore the figure you were working on? <b>{draftOffer.project.file.name}</b>, {draftAge(draftOffer.savedAt)}.
+          </span>
+          <span className="draft-actions">
+            <button data-testid="draft-restore" onClick={restoreDraft}>Restore</button>
+            <button className="plain-text" data-testid="draft-discard" title="Forget it; it is kept only in this browser" onClick={discardDraft}>
+              Discard
+            </button>
+          </span>
         </div>
       )}
       {scene?.warnings.map((w) => (

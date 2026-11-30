@@ -431,6 +431,11 @@ Structure tab; the user's choices of 2026-11-23.
   at exactly that size, and the PNG is that size at a chosen dpi (300 by default), with the dpi written in
   the file.
 - The page shows the whole canvas, as large as the frame allows.
+- **Restoring after leaving by accident** (the user's request, 2026-11-30; `src/ui/draft.ts`): the open figure (its
+  structure file and every choice, as in a project) is kept in this browser's own storage (IndexedDB, on this
+  computer, never sent anywhere), a second after each change and when the page is hidden. One figure only. When
+  the page opens with nothing open and a kept figure is found, a line above the figure asks "Restore the figure you
+  were working on?" with Restore and Discard; opening another file instead replaces it. Close and Discard forget it.
 - **Background.** White by default (the user's choice, 2026-11-30; transparent until then); "Transparent" beside
   the save buttons leaves the saved SVG and PNG without a background.
 - **Journal templates** (Layout tab, Canvas, "journal"; 2026-11-23). Choosing one sets the size on paper to
