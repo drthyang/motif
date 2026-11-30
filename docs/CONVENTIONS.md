@@ -161,7 +161,9 @@ by atom with the CIF.
 - What is shown is a range of fractional coordinates along *a*, *b*, *c*. By default an atom on the
   boundary of the range is drawn at both ends (a cell looks complete); the other setting draws each
   atom once per cell. An atom within 0.001 of a limit counts as on it.
-- The unit-cell outline is drawn for every whole cell inside the range (none for a slab).
+- The unit-cell outline is drawn for every whole cell inside the range; for a slab or part of a cell, the cell that
+  holds the middle of the range (on by default, the user's choice of 2026-11-30: a cell is always shown; a
+  molecule, which has no cell, shows none).
 - A species can be hidden: its atoms, its bonds and any neighbours added for it are left out.
 - A range may hold up to 100,000 atoms (the user's limit). Grouping bonds into chains is near linear
   (union-find), so a supercell of that size with its bonds is built in well under a second.
@@ -363,7 +365,7 @@ Structure tab; the user's choices of 2026-11-23.
 - The unit cell is drawn with the edges in front of the middle of the structure solid and those
   behind it paler and dashed, so the box reads as a solid; all dashed or all solid can be chosen,
   and the line width set.
-- **Also when the range is smaller than a cell** (2026-11-30, the user's request; off by default): along an axis
+- **Also when the range is smaller than a cell** (2026-11-30, the user's request; on by default since the same day): along an axis
   where the range holds no whole cell (a slab, part of a cell), the box takes the one cell that holds the middle of
   the range along it, so a cell is always drawn (`cellEdgesInRange`, `showWholeCell`; in the MCP server too).
 

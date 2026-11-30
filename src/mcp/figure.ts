@@ -77,7 +77,7 @@ export function defaultSettings(): Record<string, unknown> {
     displacementColour: DEFAULT_DISPLACEMENT_COLOUR,
     displacementThickness: String(DEFAULT_DISPLACEMENT_THICKNESS),
     showCell: true,
-    showWholeCell: false,
+    showWholeCell: true,
     cellStyle: DEFAULT_SPEC.cellStyle,
     cellWidth: String(DEFAULT_SPEC.cellWidth),
     showLegend: true,

@@ -86,6 +86,8 @@ explicit question, and wait. Never decide provisionally. Accuracy comes before s
   (components along a, b, c in μB, carried with the file's time reversal, as for mCIF); a plain CRYSTAL file's
   vectors are not drawn.
 - Figure background (2026-11-30): white by default; transparent is an option.
+- Unit cell (2026-11-30): always drawn by default, also round a slab or part of a cell (the cell holding the
+  range's middle); not for molecules.
 - Projects (2026-11-30): one self-contained `.motif` file (the structure file and every choice made for it), saved
   as a download, opened with Open file.
 

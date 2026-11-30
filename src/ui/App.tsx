@@ -175,7 +175,7 @@ export function App() {
   const [bondRules, setBondRules] = useState<(BondRule & { maxText: string; widthText?: string })[]>([]);
   const [showCell, setShowCell] = useState(true);
   // A cell box even when the range holds no whole cell (off by default; the user's request, 2026-11-30).
-  const [showWholeCell, setShowWholeCell] = useState(false);
+  const [showWholeCell, setShowWholeCell] = useState(true);
   const [newPair, setNewPair] = useState("");
   // The user's changes to colours, sizes and names. Radii are kept as typed, so a box can be emptied while editing.
   // Element colours and radii from loaded settings: each newly opened file starts from them.
@@ -2502,7 +2502,7 @@ goTo(presetView(structure.cell, e.target.value as ViewPreset));
                 )}
               </Section>
             )}
-            <Section tab="visual" title="Unit cell" hint="The outline is drawn for every whole cell inside the range shown (none for a slab, unless “Also when the range is smaller than a cell” is ticked: then the cell that holds the range). Near and far: the edges in front of the middle of the structure are solid, those behind it paler and dashed, so the box reads as a solid.">
+            <Section tab="visual" title="Unit cell" hint="The outline is drawn for every whole cell inside the range shown (for a slab, the cell that holds the range, unless “Also when the range is smaller than a cell” is unticked). Near and far: the edges in front of the middle of the structure are solid, those behind it paler and dashed, so the box reads as a solid.">
               <label className="row">
                 <input type="checkbox" data-testid="show-cell" checked={showCell} onChange={(e) => setShowCell(e.target.checked)} />
                 Outline of the unit cell
