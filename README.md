@@ -66,7 +66,7 @@ size in Illustrator, Inkscape or Keynote; the PNG is drawn from the same SVG.
 ## What it does
 
 - **Reads the files you have:** CIF; magnetic CIF, with moments carried by the magnetic group and time
-  reversal; ISODISTORT CIFs, with distortion modes drawn as displacement arrows; RMCProfile `.rmc6f`
+  reversal; VESTA files, with their colours, bonds and (magnetic ones) moments; ISODISTORT CIFs, with distortion modes drawn as displacement arrows; RMCProfile `.rmc6f`
   configurations, as the whole supercell or folded into one averaged cell; VASP POSCAR and CONTCAR; XYZ and
   extended XYZ; SHELX `.res` and `.ins`, with their symmetry; PDB; Quantum ESPRESSO input; CASTEP `.cell`;
   FHI-aims `geometry.in`; XSF. The format is shown over the figure.

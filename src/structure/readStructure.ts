@@ -7,6 +7,7 @@
  */
 
 import { readCif } from "./readCif";
+import { isVesta, readVesta } from "./readVesta";
 import { isAims, isXsf, isXyz, readAims, readXsf, readXyz } from "./readCartesian";
 import { isCastep, isEspresso, isPdb, readCastep, readEspresso, readPdb } from "./readCodes";
 import { isPoscar, readPoscar } from "./readPoscar";
@@ -15,11 +16,12 @@ import { isShelx, readShelx } from "./readShelx";
 import type { Structure } from "./types";
 
 /** The extensions MOTIF reads by name (POSCAR, CONTCAR and geometry.in have none, so the Open file dialog offers every file). */
-export const FILE_TYPES = ".cif,.mcif,.rmc6f,.vasp,.poscar,.xyz,.extxyz,.res,.ins,.pdb,.ent,.pwi,.in,.qe,.cell,.xsf";
+export const FILE_TYPES = ".cif,.mcif,.vesta,.rmc6f,.vasp,.poscar,.xyz,.extxyz,.res,.ins,.pdb,.ent,.pwi,.in,.qe,.cell,.xsf";
 
 export function readStructure(text: string, fileName: string, options: { fold?: boolean } = {}): Structure {
   const base = fileName.split(/[\\/]/).pop() ?? fileName;
   const read = (): Structure => {
+    if (isVesta(base)) return readVesta(text, base);
     if (isRmc6f(text, base)) return readRmc6f(text, base, options);
     if (isPoscar(base)) return { ...readPoscar(text, base), format: "VASP" };
     if (isXyz(base)) return { ...readXyz(text, base), format: /Lattice\s*=/i.test(text.split(/\r?\n/, 2)[1] ?? "") ? "Extended XYZ" : "XYZ" };

@@ -180,7 +180,7 @@ let gpu = true;
     const { Client } = await import(path.join(sdk, "client", "index.js"));
     const { StdioClientTransport } = await import(path.join(sdk, "client", "stdio.js"));
     const out = fs.mkdtempSync(path.join(tmp, "mcp-"));
-    const transport = new StdioClientTransport({ command: "node", args: [path.join(root, "dist-mcp", "mcp-server.mjs")], env: { ...process.env, MOTIF_ROOTS: [path.join(root, "examples"), out].join(path.delimiter) }, stderr: "ignore" });
+    const transport = new StdioClientTransport({ command: "node", args: [path.join(root, "dist-mcp", "mcp-server.mjs")], env: { ...process.env, MOTIF_ROOTS: [path.join(root, "examples"), path.join(root, "tests", "fixtures"), out].join(path.delimiter) }, stderr: "ignore" });
     const client = new Client({ name: "browser-check", version: "0" });
     await client.connect(transport);
     const call = async (name, args) => {
@@ -219,6 +219,16 @@ let gpu = true;
       const fromPage = await saveSvg(page, `page-feature-${i + 1}.svg`);
       const fromServer = await serverSvg(() => call("open_example", { number: i + 1 }), `feature-${i + 1}`);
       check(`MCP server SVG = page SVG: example ${i + 1}, ${f.title}`, same(fromPage, fromServer), `${fromPage.length} and ${fromServer.length} bytes`);
+    }
+    // A VESTA file (its own colours, radii and bond rules): the page and the server open it alike.
+    {
+      const file = path.join(root, "tests", "fixtures", "vesta", "olivine-crystal.vesta");
+      await page.goto(URL_BASE);
+      await page.setInputFiles("[data-testid=file]", file);
+      await page.waitForTimeout(1200);
+      const fromPage = await saveSvg(page, "page-vesta.svg");
+      const fromServer = await serverSvg(() => call("open_file", { path: file }), "vesta");
+      check("MCP server SVG = page SVG: a VESTA file with its own look", same(fromPage, fromServer) && fromPage.includes("#0000ff"), `${fromPage.length} and ${fromServer.length} bytes`);
     }
     // And one with the orbital outline on (Visual › Orbitals), on the orbital-order example.
     const orbital = features.findIndex((f) => f.orbitals);

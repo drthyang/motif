@@ -103,6 +103,24 @@ configuration, reads it again folded or whole (also in the Structure tab):
 - In a folded cell an atom within 0.01 of a limit of the range counts as on it (0.001 elsewhere), so a site
   averaged to 0.9988 is drawn at both edges, at its measured position (the user's choice, 2026-11-23).
 
+### VESTA files (2026-11-30)
+
+- `.vesta` (VESTA's own files), the user's choices of 2026-11-30: the structure (GROUP, SYMOP with every operation
+  and, in a magnetic file, its time reversal, CELLP, STRUC), checked as a CIF's is except that the listed operations,
+  not the symbol's lattice letter, decide the centring (VESTA writes some magnetic groups in another cell);
+  occupancies as written. Vectors (VECTR) only in files VESTA marks MAGNETIC_CRYSTAL: moments, components along the
+  unit vectors of a, b, c in μB, carried as an mCIF's are (m' = time reversal × det(R) × R m); a vector with a flag
+  other than 0 or attached other than to a whole site is not read, a zero vector is no moment, and the page says
+  what was not read. A plain CRYSTAL file's vectors are not drawn (moments or displacements?), said on the page.
+  The look (`src/scene/vestaLook.ts`): VESTA's colours; its radii in proportion, scaled to MOTIF's usual size; its
+  bond rules (pair, longest distance) in place of MOTIF's suggested bonds. A file that only points to another
+  (IMPORT_STRUCTURE, how VESTA saves a CIF it opened) is refused, naming the file to open. Older files (format 2,
+  no CRYSTAL line) read; their ARROW section is not read.
+- Checked (`tests/vesta.test.ts`): MnF₂ written in VESTA's layout gives the atoms and moments of its mCIF; olivine
+  those of its CIF, with VESTA's look; the page and the MCP server save the same SVG for it. Locally, on the user's
+  own VESTA files (never in the repo): every one that holds a structure read (72 of 75; 3 were empty), and the 7
+  with a CIF beside them gave the same atoms. 136 of them only point to a CIF or mCIF.
+
 ### Other formats (2026-11-23)
 
 `src/structure/readStructure.ts` chooses the reader by the file's name (and, where names are shared, its

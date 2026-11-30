@@ -82,6 +82,9 @@ explicit question, and wait. Never decide provisionally. Accuracy comes before s
   edge, inner edge where the hole shows); opposite-sign lobes each outlined; cut with the lobe at atoms. Defaults
   accepted with it: off; "Outline orbitals" in Visual › Orbitals; 2 px of the 1440-wide figure, 0.5 to 8; a darker
   tone of each lobe's colour, or one colour; in the PNG and the MCP server.
+- VESTA files (2026-11-30): structure, look and vectors; vectors are moments only in MAGNETIC_CRYSTAL files
+  (components along a, b, c in μB, carried with the file's time reversal, as for mCIF); a plain CRYSTAL file's
+  vectors are not drawn.
 
 ## Data rule (strict)
 

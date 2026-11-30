@@ -119,7 +119,7 @@ const SERVER_TOOLS: ToolDefinition[] = [
     name: "open_file",
     title: "Open a structure file",
     description:
-      "Open a structure file from the server's folders, as the page opens a file: CIF, magnetic CIF, ISODISTORT CIF, RMCProfile .rmc6f, VASP POSCAR/CONTCAR, XYZ and extended XYZ, SHELX .res/.ins, PDB, Quantum ESPRESSO input, CASTEP .cell, FHI-aims geometry.in, XSF. It replaces the figure: one cell, bonds suggested, the opening view, the settings kept. An RMC configuration opens as its whole supercell unless `fold` (each site the plain average of its copies, in one cell).",
+      "Open a structure file from the server's folders, as the page opens a file: CIF, magnetic CIF, VESTA (.vesta: its structure, moments in a magnetic one, its colours and bonds), ISODISTORT CIF, RMCProfile .rmc6f, VASP POSCAR/CONTCAR, XYZ and extended XYZ, SHELX .res/.ins, PDB, Quantum ESPRESSO input, CASTEP .cell, FHI-aims geometry.in, XSF. It replaces the figure: one cell, bonds suggested, the opening view, the settings kept. An RMC configuration opens as its whole supercell unless `fold` (each site the plain average of its copies, in one cell).",
     inputSchema: {
       path: z.string().describe("The file: relative to the server's folders, or absolute inside one"),
       fold: z.boolean().optional().describe("RMC configuration only: fold into one averaged cell (default false)"),

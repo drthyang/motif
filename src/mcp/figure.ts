@@ -25,6 +25,7 @@ import { buildScene, DEFAULT_DISPLACEMENT_COLOUR, DEFAULT_DISPLACEMENT_LENGTH, D
 import { DEFAULT_ISO } from "../scene/orbitals";
 import { DEFAULT_ANGLE_LOOK, type AngleRule } from "../scene/angles";
 import { suggestBonds } from "../scene/autoBonds";
+import { startingLook } from "../scene/vestaLook";
 import { pairDirection, pairDistances, type BondRule } from "../scene/bonds";
 import type { Range } from "../scene/select";
 import { expandToUnitCell } from "../structure/expand";
@@ -220,9 +221,11 @@ export class Figure implements Page {
     this.view = viewFromNumbers(opening, keepView ? this.lastNumbers : openingNumbers(opening));
     this.rangeText = [...ONE_CELL_TEXT];
     this.settings["showCell"] = !read.molecule;
-    const suggested = this.settings["autoBonds"] === true ? suggestBonds(read) : [];
+    // As the page does (App.tsx, load): a VESTA file's own look and bond rules, else the defaults.
+    const vesta = startingLook(text, name, read);
+    const suggested = vesta?.bonds ?? (this.settings["autoBonds"] === true ? suggestBonds(read) : []);
     this.rules = suggested.map((r) => ({ ...r, maxText: String(r.max) }));
-    this.looks = {};
+    this.looks = { ...(vesta?.looks ?? {}) };
     this.angleRules = [];
     this.orbitalRules = [];
     this.momentRules = null;

@@ -97,7 +97,7 @@ function readMagneticOperations(loops: Loop[]): SymmetryOperation[] | null {
 }
 
 /** Check that the operations are a complete group (see readOperations) and return them. */
-function checkedGroup(operations: SymmetryOperation[], spaceGroupName: string | undefined): SymmetryOperation[] {
+export function checkedGroup(operations: SymmetryOperation[], spaceGroupName: string | undefined): SymmetryOperation[] {
   for (const op of operations) {
     for (const row of op.rotation) {
       for (const v of row) {

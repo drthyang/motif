@@ -97,6 +97,8 @@ export interface Structure {
   readonly propagation?: { readonly vectors: readonly Vec3[]; readonly unrepresented: readonly Vec3[] };
   /** True when the moments were added by hand (handMoments.ts), not read from the file. */
   readonly momentsByHand?: boolean;
+  /** What the reader could not take from the file, in words, for the page to show (e.g. VESTA vectors not drawn). */
+  readonly notes?: readonly string[];
   /** The file's format in a word or two ("CIF", "VASP", "SHELX", ...), shown over the figure. */
   readonly format?: string;
   /** Present for an RMCProfile configuration: its supercell, and whether it was folded into one cell. */

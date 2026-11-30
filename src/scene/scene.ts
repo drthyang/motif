@@ -646,7 +646,7 @@ export function buildScene(structure: Structure, spec: SceneSpec = DEFAULT_SPEC)
   const hiddenSpecies = new Set(Object.entries(spec.looks).filter(([, look]) => look.hidden).map(([species]) => species));
   const selected = atomsAndBonds(structure, spec.range, spec.bonds, hiddenSpecies);
   const { atoms, bonds } = prune(selected.atoms, selected.bonds, spec.bonds);
-  const warnings = [...selected.warnings, ...propagationWarnings(structure)];
+  const warnings = [...(structure.notes ?? []), ...selected.warnings, ...propagationWarnings(structure)];
   const styles: Record<string, SphereStyle> = {};
   // Highlights: chains and triangles in the bonds of each rule.
   const stickStyles: StickStyle[] = spec.bonds.map((r) => ({

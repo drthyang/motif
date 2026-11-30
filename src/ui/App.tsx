@@ -20,6 +20,7 @@ import { DEFAULT_ISO, ORBITALS } from "../scene/orbitals";
 import { expandToUnitCell } from "../structure/expand";
 import { DEFAULT_ANGLE_LOOK, type AngleRule } from "../scene/angles";
 import { suggestBonds } from "../scene/autoBonds";
+import { startingLook } from "../scene/vestaLook";
 import { DEFAULT_POLYHEDRON_OPACITY, pairDirection, pairDistances, type BondColouring, type BondLine, type BondRule, type PolyhedronLook } from "../scene/bonds";
 import type { BoundaryRule, Range } from "../scene/select";
 import { readStructure } from "../structure/readStructure";
@@ -471,11 +472,13 @@ export function App() {
       setZoom(NO_ZOOM);
       setTurnScale(null);
       // Bonds to start from, unless that is switched off: nearest neighbours by simple rules (see autoBonds.ts).
-      const suggested = autoBondsRef.current ? suggestBonds(read) : [];
+      // A VESTA file brings its own look and bond rules (scene/vestaLook.ts); other files start from the defaults.
+      const vesta = startingLook(text, name, read);
+      const suggested = vesta?.bonds ?? (autoBondsRef.current ? suggestBonds(read) : []);
       setBondRules(suggested.map((r) => ({ ...r, maxText: String(r.max) })));
-      setAutoNote(suggested.length > 0 ? suggested.map((r) => `${r.centre}–${r.neighbour} up to ${r.max} Å`).join(", ") : "");
+      setAutoNote(suggested.length > 0 ? `${vesta?.bonds ? "From the VESTA file: " : ""}${suggested.map((r) => `${r.centre}–${r.neighbour} up to ${r.max} Å`).join(", ")}` : "");
       setNewPair("");
-      setLooks({ ...preferredLooks.current }); // element colours and radii from loaded settings, if any
+      setLooks({ ...preferredLooks.current, ...(vesta?.looks ?? {}) }); // colours and radii from loaded settings, then the file's
       setAngleRules([]);
       setOrbitalRules([]);
       setMomentRules(null);
