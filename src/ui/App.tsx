@@ -3219,7 +3219,7 @@ goTo(presetView(structure.cell, e.target.value as ViewPreset));
         <span>
           MOTIF {VERSION} · © 2026 Tsung-Han Yang ·{" "}
           <a href={`${REPO_URL}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer">
-            AGPL-3.0
+            AGPL-3.0 or later
           </a>
         </span>
         <span className="links">
