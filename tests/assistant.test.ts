@@ -5,8 +5,9 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it } from "vitest";
 import { exchange, MAX_STEPS, type AssistantEvent, type MessagesClient } from "../src/agent/assistant";
 import type { Page } from "../src/agent/tools";
+import type { PartId } from "../src/ui/journals";
 
-const page = (calls: unknown[][]): Page => ({
+const page = (calls: unknown[][], share: PartId = "1"): Page => ({
   hasStructure: () => true,
   describe: () => ({ file: "x.cif", format: "CIF", cell: "a = 10.4", elements: [], bonds: [], pairs: [{ between: "Nb–Nb", distances: [3.01, 3.07, 4.32] }], cells: "", view: "", canvas: "", journal: "", moments: "none", angles: "", orbitals: "none", settings: {} }),
   applySettings: () => [],
@@ -17,6 +18,7 @@ const page = (calls: unknown[][]): Page => ({
   setView: () => null,
   setCells: () => null,
   useJournal: (r) => (calls.push(["journal", r]), { applied: "" }),
+  journalShare: () => share,
   setMoments: () => ({ applied: "" }),
   clearMoments: () => null,
   markAngles: () => ({ applied: "" }),
@@ -133,10 +135,10 @@ describe("an exchange with the assistant", () => {
   });
 
   it("use_journal stays at full width unless the user's message asks for a share (the user's rule, 2026-12-01)", async () => {
-    const run = async (ask: string) => {
+    const run = async (ask: string, share: PartId = "1") => {
       const calls: unknown[][] = [];
       const { client, sent } = scripted([[tool("j", "use_journal", { journal: "Physical Review B", width: "1/2" })], [text("Done.")]]);
-      await exchange(client, "fake", [], ask, page(calls), () => {});
+      await exchange(client, "fake", [], ask, page(calls, share), () => {});
       const answer = JSON.stringify(sent[1]!.messages.at(-1));
       return { calls, answer };
     };
@@ -146,5 +148,9 @@ describe("an exchange with the assistant", () => {
     const asked = await run("Size the figure for PRB, half width");
     expect(asked.calls).toEqual([["journal", { journal: "Physical Review B", width: "1/2" }]]);
     expect(asked.answer).not.toMatch(/Kept at full width/);
+    // Half asked for in an earlier message: the figure is at 1/2, and the model passes 1/2 again with a new journal.
+    const earlier = await run("switch to PRB", "1/2");
+    expect(earlier.calls).toEqual([["journal", { journal: "Physical Review B", width: "1/2" }]]);
+    expect(earlier.answer).not.toMatch(/Kept at/);
   });
 });

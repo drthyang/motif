@@ -16,7 +16,7 @@ import { KNOBS, knob, NOT_FOR_ASSISTANT } from "./catalogue";
 import type { MomentRule } from "../structure/handMoments";
 import type { StructureFormat } from "../structure/writeStructure";
 import { ORBITAL_IDS, type OrbitalRequest } from "./orbitalRequest";
-import { holdFullWidth } from "../ui/journals";
+import { holdFullWidth, type PartId } from "../ui/journals";
 
 /** A bond rule as the assistant sees it. */
 export interface BondView {
@@ -74,6 +74,8 @@ export interface Page {
   readonly setCells: (from: readonly number[], to: readonly number[]) => string | null;
   /** Applies a journal template; returns an error sentence, or what was applied in words (so the model reports the truth). */
   readonly useJournal: (request: { publisher?: string; journal?: string; column?: string; width?: string }) => { error: string } | { applied: string };
+  /** The share of the column the figure takes now ("1", "1/2", "1/3" or "1/4"), the one use_journal keeps when given none. */
+  readonly journalShare: () => PartId;
   /** Sets moments by hand (handMoments.ts); returns an error sentence, or what was set in words. */
   readonly setMoments: (rules: readonly MomentRule[]) => { error: string } | { applied: string };
   readonly clearMoments: () => string | null;
@@ -318,7 +320,7 @@ const searchable = (k: (typeof KNOBS)[number]) => `${k.name} ${k.says} ${k.place
 
 /**
  * Carry out one tool call; the answer is the text the model reads back. `userText` is the person's message in the
- * page's assistant (the MCP server has none): use_journal keeps full width unless it asks for a share.
+ * page's assistant (the MCP server has none): use_journal keeps full width unless it asks for a share, or the page already has that share.
  */
 export function runTool(page: Page, name: string, input: Record<string, unknown>, context?: { readonly userText?: string }): { text: string; isError?: boolean } {
   const fail = (text: string) => ({ text, isError: true });
@@ -440,10 +442,11 @@ export function runTool(page: Page, name: string, input: Record<string, unknown>
       const req = Object.fromEntries(["publisher", "journal", "column", "width"].filter((k) => typeof input[k] === "string").map((k) => [k, input[k] as string]));
       if (Object.keys(req).length === 0) return fail("Name at least a publisher or a journal.");
       // Full width unless the user's message asks for a share (the user's rule, 2026-12-01).
-      const hold = context?.userText !== undefined ? holdFullWidth(req, context.userText) : { req, held: false };
+      const share = page.journalShare();
+      const hold = context?.userText !== undefined ? holdFullWidth(req, context.userText, share) : { req, held: false };
       const result = page.useJournal(hold.req);
       if ("error" in result) return fail(result.error);
-      const kept = hold.held ? " Kept at full width: the user's message asks for no share of the column (half, a third, a quarter)." : "";
+      const kept = hold.held ? ` Kept at ${share === "1" ? "full width" : `${share} width, the share the figure had`}: the user's message asks for no share of the column (half, a third, a quarter).` : "";
       return { text: done(`journal template ${result.applied}`, "Layout › Canvas") + kept };
     }
     case "set_moments": {

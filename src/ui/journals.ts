@@ -292,14 +292,17 @@ export function asksForShare(text: string): boolean {
 /**
  * The assistant's journal request held to full width unless the user's own message asks for a share (the user's rule,
  * 2026-12-01: a local model sometimes picked half a column unasked). A share given as the width, or written where the
- * column goes, becomes "full"; a request that names no width keeps the page's current share. `held` says whether
+ * column goes, goes back to the figure's own share (full, or one asked for in an earlier message); a request
+ * that names no width keeps the page's current share. `held` says whether
  * anything was changed, so the answer can tell the model.
  */
-export function holdFullWidth(req: { publisher?: string; journal?: string; column?: string; width?: string }, userText: string): { req: { publisher?: string; journal?: string; column?: string; width?: string }; held: boolean } {
+export function holdFullWidth(req: { publisher?: string; journal?: string; column?: string; width?: string }, userText: string, currentPart: PartId): { req: { publisher?: string; journal?: string; column?: string; width?: string }; held: boolean } {
   if (asksForShare(userText)) return { req, held: false };
-  const found = matchJournal({ ...req }, "1");
-  if (typeof found === "string" || found.part === "1" || (!req.width && !req.column)) return { req, held: false };
-  const out = { ...req, width: "full" };
+  const found = matchJournal({ ...req }, currentPart);
+  // The share the figure already has is kept: the person chose it earlier ("half width", then "now use Nature").
+  if (typeof found === "string" || found.part === "1" || found.part === currentPart) return { req, held: false };
+  // Back to the share the figure has: full width, or a share the person asked for earlier.
+  const out = { ...req, width: currentPart === "1" ? "full" : currentPart };
   // A share put where the column goes ("column: 1/2") is dropped, so the column is the template's first.
   if (req.column && asksForShare(req.column)) delete (out as { column?: string }).column;
   return { req: out, held: true };

@@ -772,6 +772,10 @@ export class Figure implements Page {
     return null;
   }
 
+  journalShare(): PartId {
+    return this.journalPart;
+  }
+
   useJournal(req: { publisher?: string; journal?: string; column?: string; width?: string }): { error: string } | { applied: string } {
     const found = matchJournal(req, this.journalPart);
     if (typeof found === "string") return { error: found };

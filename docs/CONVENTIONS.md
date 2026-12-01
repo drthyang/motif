@@ -462,7 +462,8 @@ Structure tab; the user's choices of 2026-11-23.
   widths and text are one template (the user's wish). Under "width" the figure takes the full width, 1/2, 1/3 or 1/4 of it (one panel in a row of
   two, three or four), rounded to 0.01 cm or in; the text keeps the journal's size. The page's assistant keeps
   full width unless the person's message asks for a share (half, a third, a quarter, 1/2, 1/3, 1/4); a share the
-  model picks unasked is set back to full width and the model is told (the user, 2026-12-01). Values and their sources (each journal's own author
+  model picks unasked goes back to the figure's own share (full, or one the person asked for earlier) and the model
+  is told (the user, 2026-12-01). Values and their sources (each journal's own author
   pages, read 2026-11-23) are in the header of `src/ui/journals.ts`:
 
   | Journal | Widths | Text |

@@ -141,15 +141,19 @@ describe("journal templates", () => {
     for (const t of ["half width", "Make it half a column", "1/2 of the column", "a third", "one quarter width", "two panels, ½ each", "1 / 3"]) expect(asksForShare(t), t).toBe(true);
     for (const t of ["Size it for PRB", "one and a half columns", "1.5 columns, Nature", "two columns", "Science, 3 columns, 10/25 nm"]) expect(asksForShare(t), t).toBe(false);
     // A share the model chose unasked becomes full width.
-    expect(holdFullWidth({ journal: "Physical Review B", width: "1/2" }, "Size the figure for PRB")).toEqual({ req: { journal: "Physical Review B", width: "full" }, held: true });
+    expect(holdFullWidth({ journal: "Physical Review B", width: "1/2" }, "Size the figure for PRB", "1")).toEqual({ req: { journal: "Physical Review B", width: "full" }, held: true });
     // ... also when written where the column goes.
-    expect(holdFullWidth({ journal: "Nature", column: "half" }, "for Nature please")).toEqual({ req: { journal: "Nature", width: "full" }, held: true });
+    expect(holdFullWidth({ journal: "Nature", column: "half" }, "for Nature please", "1")).toEqual({ req: { journal: "Nature", width: "full" }, held: true });
     // Asked for: kept.
     const asked = { journal: "Physical Review", column: "one column", width: "half" };
-    expect(holdFullWidth(asked, "Physical Review, one column, half width")).toEqual({ req: asked, held: false });
+    expect(holdFullWidth(asked, "Physical Review, one column, half width", "1")).toEqual({ req: asked, held: false });
     // Full width, no width given, or no template: untouched.
-    for (const req of [{ journal: "Nature", width: "full" }, { journal: "Nature" }, { journal: "No Such Journal", width: "1/2" }]) expect(holdFullWidth(req, "for Nature")).toEqual({ req, held: false });
+    for (const req of [{ journal: "Nature", width: "full" }, { journal: "Nature" }, { journal: "No Such Journal", width: "1/2" }]) expect(holdFullWidth(req, "for Nature", "1")).toEqual({ req, held: false });
+    // The share the figure already has (asked for earlier) is kept; a different one is not.
+    expect(holdFullWidth({ journal: "Nature", width: "1/2" }, "now use Nature", "1/2")).toEqual({ req: { journal: "Nature", width: "1/2" }, held: false });
+    expect(holdFullWidth({ journal: "Nature", width: "1/3" }, "now use Nature", "1/2")).toEqual({ req: { journal: "Nature", width: "1/2" }, held: true });
+    expect(holdFullWidth({ journal: "Nature", width: "1/2" }, "now use Nature", "1")).toEqual({ req: { journal: "Nature", width: "full" }, held: true });
     // One and a half columns is a column, not a share: kept.
-    expect(holdFullWidth({ journal: "Nature", column: "1.5 columns" }, "Nature, one and a half columns")).toEqual({ req: { journal: "Nature", column: "1.5 columns" }, held: false });
+    expect(holdFullWidth({ journal: "Nature", column: "1.5 columns" }, "Nature, one and a half columns", "1")).toEqual({ req: { journal: "Nature", column: "1.5 columns" }, held: false });
   });
 });

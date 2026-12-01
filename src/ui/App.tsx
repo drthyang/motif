@@ -1435,6 +1435,7 @@ export function App() {
       applyJournal(found.id, found.part);
       return { applied: describeJournal(found.id, found.part) };
     },
+    journalShare: () => journalPart,
   };
   const pageRef = useRef(pageNow);
   pageRef.current = pageNow;
@@ -1453,6 +1454,7 @@ export function App() {
       setView: (v) => pageRef.current.setView(v),
       setCells: (f, t) => pageRef.current.setCells(f, t),
       useJournal: (r) => pageRef.current.useJournal(r),
+      journalShare: () => pageRef.current.journalShare(),
       setMoments: (r) => pageRef.current.setMoments(r),
       clearMoments: () => pageRef.current.clearMoments(),
       markAngles: (r) => pageRef.current.markAngles(r),
