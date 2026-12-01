@@ -195,7 +195,7 @@ describe("drawing", () => {
     }
   });
 
-  it("site labels, when asked for: one per atom drawn, its site label from the file, escaped, at the size in pt", async () => {
+  it("site labels, when asked for: the site labels from the file, at most one per atom, escaped, at the size in pt", async () => {
     const { readFileSync } = await import("node:fs");
     const { readCif } = await import("../src/structure/readCif");
     const { buildScene, DEFAULT_SPEC } = await import("../src/scene/scene");
@@ -207,7 +207,9 @@ describe("drawing", () => {
     const scene = buildScene(s, { ...DEFAULT_SPEC, siteLabelPt: 7 });
     const svg = renderSvg(scene, DEFAULT_VIEW);
     const labels = [...svg.matchAll(/<text class="site-label"[^>]*font-size="([\d.]+)"[^>]*>([^<]*)<\/text>/g)];
-    expect(labels.length).toBe(layoutAll(scene, DEFAULT_VIEW, DEFAULT_CANVAS).filter((d) => d.kind === "sphere").length);
+    // Crowded and covered labels are left out (tests/siteLabels.test.ts).
+    expect(labels.length).toBeGreaterThan(20);
+    expect(labels.length).toBeLessThanOrEqual(layoutAll(scene, DEFAULT_VIEW, DEFAULT_CANVAS).filter((d) => d.kind === "sphere").length);
     // Shared sites carry their joined label (Fe1/Mg1), as the page names them.
     expect(new Set(labels.map((m) => m[2]))).toEqual(new Set(["Si1", "O1", "O2", "O3", "Fe1/Mg1", "Fe2/Mg2"]));
     expect(Number(labels[0]![1]) * ptPerUnit(DEFAULT_CANVAS)).toBeCloseTo(7, 1);

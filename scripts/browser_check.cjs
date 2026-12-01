@@ -254,6 +254,26 @@ let gpu = true;
       }, "labels");
       await call("change_settings", { changes: { siteLabels: false } });
       check("MCP server SVG = page SVG: site labels", same(fromPage, fromServer) && fromPage.includes('class="site-label"'), `${fromPage.length} and ${fromServer.length} bytes`);
+      // A site as an atom of its own (name, colour, size), and one whose labels are off: saved as a project and opened by the server.
+      await page.check("[data-testid=own-O1]");
+      await page.fill("[data-testid=own-name-O1]", "O apical");
+      await page.fill("[data-testid=own-colour-O1]", "#2e8b57");
+      await page.fill("[data-testid=own-radius-O1]", "0.4");
+      await page.uncheck("[data-testid=tag-O2]");
+      await page.waitForTimeout(600);
+      const ownPage = await saveSvg(page, "page-own-site.svg");
+      const [projectDownload] = await Promise.all([page.waitForEvent("download"), page.click("[data-testid=save-project]")]);
+      const projectFile = path.join(out, "own-site.motif");
+      await projectDownload.saveAs(projectFile);
+      const ownServer = await serverSvg(() => call("open_file", { path: projectFile }), "own-site");
+      // The server keeps settings between calls: back to the defaults for the next comparison.
+      await call("change_settings", { changes: { siteLabels: false } });
+      const texts = (svg, kind) => [...new Set([...svg.matchAll(new RegExp(`<text class="${kind}"[^>]*>([^<]*)<`, "g"))].map((m) => m[1]))];
+      check(
+        "a site with its own legend entry, and one without labels, through a project",
+        same(ownPage, ownServer) && texts(ownPage, "legend").includes("O apical") && texts(ownPage, "site-label").includes("O apical") && !texts(ownPage, "site-label").includes("O2"),
+        `${ownPage.length} and ${ownServer.length} bytes; legend ${texts(ownPage, "legend").join(", ")}; labels ${texts(ownPage, "site-label").join(", ")}`,
+      );
     }
     // A slab without its cell box (Visual › Unit cell, "Also when the range is smaller than a cell", on by default
     // since 2026-11-30: here switched off).

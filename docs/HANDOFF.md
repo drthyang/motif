@@ -1,4 +1,4 @@
-# MOTIF handoff (2026-11-26, end of day)
+# MOTIF handoff (2026-12-01)
 
 For the next session, on any computer. Read `CLAUDE.md` first: it has the working rules and the decisions
 already taken by the user. This note is the state of play. docs/CONVENTIONS.md lists every convention.
@@ -9,7 +9,7 @@ already taken by the user. This note is the state of play. docs/CONVENTIONS.md l
 git clone git@github.com:drthyang/motif.git && cd motif   # or: git pull
 npm ci
 npm run dev -- --port 5183      # http://localhost:5183/
-npx tsc -b && npx vitest run    # 400 tests, about three seconds
+npx tsc -b && npx vitest run    # 471 tests, under ten seconds
 ```
 
 Browser check (Playwright; needs a `playwright-core` from any local project, no browser download):
@@ -18,7 +18,7 @@ Browser check (Playwright; needs a `playwright-core` from any local project, no 
 PLAYWRIGHT=/path/to/node_modules/playwright-core node scripts/browser_check.cjs
 ```
 
-It must end with `all browser checks passed` (it did on 2026-11-25, at 519d741). It relies on the
+It must end with `all browser checks passed` (CI runs it in Firefox; green on 2026-11-30, at 871c06f). It relies on the
 `data-testid`s, `.figure-wrap`, `[data-testid=layer-structure]`, `[data-testid=layer-band]` and the tabs
 `tab-info|structure|visual|layout|assistant`. It opens olivine through the file input, and since 2026-11-24 also
 opens every feature example, turns and zooms it, and fails on any console error.
@@ -64,7 +64,8 @@ in good shape. Every step of the table in docs/CONVENTIONS.md is done.
 - Formats (2026-11-23/24): CIF, mCIF, ISODISTORT, RMCProfile, VASP POSCAR/CONTCAR, XYZ and extended XYZ, SHELX
   .res/.ins, PDB, Quantum ESPRESSO input (ibrav 0), CASTEP .cell, FHI-aims geometry.in, XSF; each checked against
   the CIF reading of the same crystal (`tests/formats.test.ts`). The format shows over the figure, top left; an
-  RMC file opens as its supercell with a Supercell | Fold switch there.
+  RMC file opens as its supercell with a Supercell | Fold switch there. Since 2026-11-30 also VESTA's `.vesta`
+  (e344c0b) and MOTIF's own projects, `.motif` (959f82d); see "State on 2026-12-01".
 - Assistant (2026-11-24, docs/CONVENTIONS.md "Assistant"): look and layout only; Claude, OpenAI or Gemini with
   the user's key, or a local model. Tried on the user's seven local models: the six of 25B and more pass 10 of 10;
   a 4B model 7 of 10. gemma4:26b (Ollama) and gemma-4-26b-a4b-qat (LM Studio) are accurate and take seconds.
@@ -83,8 +84,9 @@ in good shape. Every step of the table in docs/CONVENTIONS.md is done.
 - Journal templates (Layout tab, Canvas): widths and text sizes for Nature, Science, Physical Review and ACS
   (commit 83550d6), and Nature Communications, Nature Materials, RSC, Elsevier, J. Phys.: Condens. Matter and
   American Mineralogist (ef9dde5), and the IUCr journals (45579c5, one column, capitals 2 mm), each from the
-  publisher's own page; sources in `src/ui/journals.ts`. Science Advances and Wiley's journals are not included:
-  their pages refuse automated access, and the user is checking them.
+  publisher's own page; sources in `src/ui/journals.ts`. Since 2026-11-28 the whole Science family, Science Advances
+  included (76a039e), and every Physical Review journal, with a column of 8.6 cm (ea08e5e), each on the rules the
+  user provided. Wiley's journals are not included: their pages refuse automated access.
 - After a turn by dragging the figure keeps its scale (664d6e8).
 - Tab icon (bf6bd71, the user's choice from four M+T monograms): an M and a T sharing a stem, slanted 12°, a
   heavy fused grotesque drawn from scratch; ink on a light tab bar, white on a dark one. `public/favicon.svg`,
@@ -124,16 +126,45 @@ in good shape. Every step of the table in docs/CONVENTIONS.md is done.
   start page, and the Examples menu); the other files in `examples/` stay because the tests use them. A Close
   button returns to the start page.
 
-## State on 2026-11-26 (end of day)
+## State on 2026-12-01
 
-main 0df1af3, clean, CI green (check, Firefox on Linux, deploy). Nothing uncommitted, no other branches.
+main is 871c06f with the site labels and canvas edge of 2026-12-01 on top. CI was green (check, Firefox on Linux,
+deploy) at 871c06f; look at its latest run.
+
+- **The history was rewritten** on 2026-11-26 (below). A clone made before then shares no commit with `origin/main`:
+  do not merge or push from it, which would bring the old history back. Fetch, check that it holds nothing of its
+  own, and, with the user's word, `git reset --keep origin/main`. Commit hashes in this note from before the rewrite
+  are the old ones and are not on `main`; find those commits by their subject.
+- **Done since 2026-11-26**, each with its checks in docs/CONVENTIONS.md unless said otherwise:
+  - citation metadata, `CITATION.cff` (cf79700; not in CONVENTIONS);
+  - journal templates: the Science family (76a039e) and every Physical Review journal (ea08e5e);
+  - VESTA files (e344c0b): the structure, VESTA's look, and vectors as moments in magnetic files only; a file that
+    only points to a CIF or mCIF is refused, naming it;
+  - unit cell: the box also round a slab or part of a cell (be0a81c), on by default since 077c35d; not for molecules;
+  - zoom: the percentage in the zoom bar can be typed (9016929);
+  - projects (959f82d): Save project writes one self-contained `.motif` file, opened with Open file to the same
+    figure byte for byte; the MCP server opens and saves them too (871c06f, `save_project`);
+  - site labels (e00b45e), finished 2026-12-01: see below;
+  - white figure background by default, Transparent an option (2d4f2ae);
+  - restore after leaving the page by accident (be355f6): the open figure is kept in this browser's IndexedDB, and an
+    empty page offers Restore or Discard.
+- **Site labels** (2026-11-30, e00b45e) **finished 2026-12-01**, the user's choices: labels are tidied (none on atoms
+  mostly behind others, none overlapping another label or another atom, left out where there is no room and counted in
+  the panel); each site can be turned off; and a site can be an atom of its own in the legend, with its own name, colour
+  and radius (Visual › Atoms). Moving a label by hand: "not now" (the user). Conventions, limits and checks are in
+  docs/CONVENTIONS.md, "Tidy labels" and "Sites as atoms of their own". Fixed with it: a shared site's label after
+  moments were added by hand.
+- **Canvas edge** (2026-12-01, the user's request): a thin line round the canvas on the page. The earlier line inside
+  the canvas, and the keyboard focus ring, had been covered by the white background since 2d4f2ae.
+
+### From 2026-11-26
 
 - **Public and live** since 2026-11-26: https://drthyang.github.io/motif/ (GitHub Pages, deployed from main by
   `.github/workflows/pages.yml`, so the live footer shows main's version, now 0.1.1-dev.0). **v0.1.0** is tagged
   (annotated) on 87f4e21, the first published commit. History was rewritten on 2026-11-26 to drop old co-author
   lines (backup bundle in ~/.local/share/motif-backup/2026-11-26/); CI now fails on any `Co-Authored-By:` or
   "Generated with" line.
-- **Done today**, each with its checks (docs/CONVENTIONS.md has every one):
+- **Done on 2026-11-26**, each with its checks (docs/CONVENTIONS.md has every one):
   - camera defaults recorded as the user's decision; MCP server (`src/mcp/`, 21 tools with `save_project` since 2026-11-30, page-vs-server SVG parity);
     the page's stale-canvas fit fixed;
   - copyright review: third-party licences shipped (`public/third-party-licenses.txt`, footer "Licences"),
@@ -157,7 +188,12 @@ main 0df1af3, clean, CI green (check, Firefox on Linux, deploy). Nothing uncommi
 
 - **Hub registration**: MOTIF is public now, so a separate agent may register it in scattering-agent-tools from
   docs/HUB-REGISTRATION.md (21 tools; `min_version` 0.1.0 can be added). MOTIF does not edit that repo.
-- **GitHub Release for v0.1.0**: optional; only the tag exists.
+- **GitHub Release for v0.1.0**: done, published 2026-12-01.
+- **cross-spawn advisory**: `npm audit` reports one critical issue (GHSA-ghv9-86vm-4v8m, Windows only) in cross-spawn
+  7.0.6, a dev dependency through `@modelcontextprotocol/sdk`; MOTIF's source does not import it. The user said "not
+  now" to fixing it (2026-12-01).
+- **Stray file**: `restore-offer.png` at the root of the repo came in with be355f6 and nothing refers to it; whether
+  to remove it.
 - **Footer licence**: the footer says "AGPL-3.0" while the licence is AGPL-3.0-or-later; whether to write "or later".
 - **Assistant width drift**: a local model sometimes picks half a column width unasked (2 of 6 trial rounds); the
   tool's description asks for full width unless asked. Enforcing it in code would be the user's choice.

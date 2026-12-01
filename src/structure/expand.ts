@@ -75,6 +75,7 @@ export function expandToUnitCell(structure: Structure): Expansion {
     displacement?: Vec3;
     siteIndex: number;
     labels: string[];
+    place?: string;
     components: { element: string; occupancy: number }[];
     frac: Vec3;
   }
@@ -157,7 +158,7 @@ export function expandToUnitCell(structure: Structure): Expansion {
       // An earlier site already at this place: the two share it.
       const shared = placeNear(frac, siteIndex);
       if (!shared) {
-        addPlace({ order: places.length, siteIndex, labels: [site.label], components: [{ element: site.element, occupancy: site.occupancy }], frac, ...(moment ? { moment } : {}), ...(displacement ? { displacement } : {}) });
+        addPlace({ order: places.length, siteIndex, labels: [site.label], ...(site.place ? { place: site.place } : {}), components: [{ element: site.element, occupancy: site.occupancy }], frac, ...(moment ? { moment } : {}), ...(displacement ? { displacement } : {}) });
         return;
       }
       // Elements sharing a place: the place shows the first moment given; differing moments are reported.
@@ -175,7 +176,7 @@ export function expandToUnitCell(structure: Structure): Expansion {
   const overfull = new Set<string>(differing);
   const atoms: CellAtom[] = places.map((p) => {
     const occupancy = p.components.reduce((sum, c) => sum + c.occupancy, 0);
-    const label = p.labels.join("/");
+    const label = p.place ?? p.labels.join("/");
     if (occupancy > 1.005) overfull.add(`${label}: the occupancies at this place add up to ${occupancy.toFixed(3)}, more than 1.`);
     return { siteIndex: p.siteIndex, label, species: p.components.map((c) => c.element).join("/"), components: p.components, occupancy, frac: p.frac, ...(p.moment ? { moment: p.moment } : {}), ...(p.displacement ? { displacement: p.displacement } : {}) };
   });

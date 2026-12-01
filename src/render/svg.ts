@@ -11,6 +11,7 @@ import { hullEdges } from "../scene/polyhedra";
 import type { Material, OrbitalOutline, OrbitalTexture, Scene, StickStyle, Wedge } from "../scene/scene";
 import { orbitalById, orbitalField, orbitalSurface, type OrbitalFace } from "../scene/orbitals";
 import type { Vec3 } from "../structure/types";
+import { planSiteLabels, type LabelPlan } from "./siteLabels";
 import type { View } from "./view";
 
 export interface Canvas {
@@ -81,6 +82,8 @@ export interface DrawnSphere {
   readonly depth: number;
   readonly style: string;
   readonly label: string;
+  /** The text of its site label, when it has one. */
+  readonly tag?: string;
 }
 
 /** A straight line as drawn (a bond or a cell edge), end points in px. */
@@ -930,7 +933,7 @@ export function layoutAll(scene: Scene, view: View, canvas: Canvas, fit: Fit = f
     if (insidePolyhedron.has(index)) return;
     const [x, y, depth] = project(s.centre);
     sphereDrawn[index] = drawn.length;
-    drawn.push({ kind: "sphere", x, y, depth, r: scene.styles[s.style]!.radius * scale, style: s.style, label: s.label });
+    drawn.push({ kind: "sphere", x, y, depth, r: scene.styles[s.style]!.radius * scale, style: s.style, label: s.label, ...(s.tag ? { tag: s.tag } : {}) });
   });
   // Orbitals, placed among the atoms so that they cut through one another as solids do (see placeOrbital).
   const atoms = scene.spheres.map((s) => {
@@ -1716,6 +1719,20 @@ export function legendLayout(scene: Scene, canvas: Canvas, available: number, px
   return full.end <= available ? full.items : place(available / full.end).items;
 }
 
+/** The places of the site labels in a figure as laid out (layoutAll); null when they are off. */
+export function siteLabelPlan(scene: Scene, canvas: Canvas, drawn: readonly Drawn[]): LabelPlan | null {
+  if (!scene.siteLabels) return null;
+  const size = textSize(scene.siteLabels.pt, LEGEND_FONT, canvas);
+  const font = textSize(scene.angleFontPt, ANGLE_LABEL_SIZE, canvas);
+  const spheres = drawn.flatMap((d) => (d.kind === "sphere" ? [d] : []));
+  const taken = drawn.flatMap((d) => {
+    if (d.kind !== "sector" || !d.label) return [];
+    const w = textWidth(d.label.text, font) / 2;
+    return [{ x0: d.label.x - w, x1: d.label.x + w, y0: d.label.y - 0.4 * font, y1: d.label.y + 0.4 * font }];
+  });
+  return planSiteLabels(spheres, size, canvas.width, structureHeight(scene, canvas), textWidth, taken);
+}
+
 /** Limits of a legend that follows the structure, as multiples of its usual size: it stays readable and inside its band. */
 export const LEGEND_FOLLOW_MIN = 0.35;
 export const LEGEND_FOLLOW_MAX = 1.9;
@@ -1964,16 +1981,14 @@ export function renderSvg(scene: Scene, view: View, canvas: Canvas = DEFAULT_CAN
       out += `<line class="${d.kind}" x1="${n1(d.x1)}" y1="${n1(d.y1)}" x2="${n1(d.x2)}" y2="${n1(d.y2)}" ${look}/>\n`;
     }
   }
-  // Site labels (Fe1, Fe2, …), when asked for: on top of the structure, up and to the right of each atom drawn, in the
-  // figure's lettering at the size chosen in pt, with a thin white edge so they read over atoms and bonds.
+  // Site labels (Fe1, Fe2, …), when asked for: on top of the structure, beside their atoms (siteLabels.ts), in the
+  // figure's lettering at the size chosen in pt, with a thin white edge so they read over bonds.
   if (scene.siteLabels) {
     const size = textSize(scene.siteLabels.pt, LEGEND_FONT, canvas);
-    for (const d of drawn) {
-      if (d.kind !== "sphere" || !d.label) continue;
-      const k = Math.SQRT1_2;
+    for (const label of siteLabelPlan(scene, canvas, drawn)!.placed) {
       out +=
-        `<text class="site-label" x="${n1(d.x + k * d.r + 0.15 * size)}" y="${n1(d.y - k * d.r + 0.2 * size)}" font-family="${fontList(scene.fontFamily)}" font-weight="${Math.min(scene.letterWeight, 600)}" ` +
-        `font-size="${n1(size)}" fill="${LEGEND_COLOUR}" stroke="#ffffff" stroke-width="${n1(0.18 * size)}" stroke-linejoin="round" paint-order="stroke">${escapeXml(d.label)}</text>\n`;
+        `<text class="site-label" x="${n1(label.x)}" y="${n1(label.y)}" font-family="${fontList(scene.fontFamily)}" font-weight="${Math.min(scene.letterWeight, 600)}" ` +
+        `font-size="${n1(size)}" fill="${LEGEND_COLOUR}" stroke="#ffffff" stroke-width="${n1(0.18 * size)}" stroke-linejoin="round" paint-order="stroke">${escapeXml(label.text)}</text>\n`;
     }
   }
   // Angle labels go on top of the structure, so that no atom hides a number.

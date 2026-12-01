@@ -44,6 +44,8 @@ export interface Sphere {
   /** What sits here ("Fe", or "Fe/Mg" for a shared site): the name bond rules use. */
   readonly species?: string;
   readonly label: string;
+  /** The text of its site label (absent: none): the site's given name when it has its own legend entry, else `label`. */
+  readonly tag?: string;
   /** Fractional coordinates (for reading off; the drawing uses `centre`). */
   readonly frac?: Vec3;
   readonly centre: Vec3;
@@ -372,7 +374,9 @@ export interface SceneSpec {
   readonly showWholeCell?: boolean;
   /**
    * The user's changes to the default look, keyed by element symbol or by species ("Fe/Mg").
-   * `colour` applies to an element (also inside a pie); `radius` and `name` to a species.
+   * `colour` applies to an element (also inside a pie); `radius` and `name` to a species. A key made with `siteKey`
+   * is one site's look ("site:Fe1"): with `own` the site is an atom of its own in the legend, with its own name, radius
+   * and (unless several elements share it) colour, each starting from its element's (the user's request, 2026-12-01).
    */
   readonly looks: Readonly<Record<string, Look>>;
   /** Draw the unoccupied share of a partly occupied place as a pale wedge. */
@@ -463,6 +467,10 @@ export interface Look {
   readonly colour?: string;
   readonly radius?: number;
   readonly name?: string;
+  /** For a site ("site:Fe1"): it has its own legend entry, name, radius and colour. */
+  readonly own?: boolean;
+  /** For a site: false leaves out its site labels. */
+  readonly tagged?: boolean;
   /** For a shared site: the order of its wedges, as element symbols. Elements not named keep their file order, after the named ones. */
   readonly order?: readonly string[];
 }
@@ -483,6 +491,16 @@ export const DEFAULT_DISPLACEMENT_THICKNESS = 0.26;
 export const AXES_COLOURS: readonly [string, string, string] = ["#c4473f", "#3f8a4a", "#3567b0"];
 
 export const DEFAULT_SPEC: SceneSpec = { range: ONE_CELL, bonds: [], showCell: true, looks: {}, showVacancy: true, angles: [], showMoments: true, momentLength: 3, momentColour: "#c2343c", momentThickness: 0.16, momentHeadSize: 1, axesHeadSize: 1, axesColoured: true, axesColours: AXES_COLOURS, momentOutline: true, axesOutline: true, axesKeepReadable: true, atomMaterial: "soft", arrowMaterial: "soft", bondMaterial: "soft", bondOutline: false, cellStyle: "depth", cellWidth: 3, glassOpacity: 0.75, letterWeight: 400, fontFamily: "Open Sans", legendFollowsZoom: true, legendSize: 1, axesSize: 1, legendFontPt: null, axesFontPt: null, angleFontPt: null, showLegend: true, showAxes: true };
+
+/** The key of one site's look, by its label in the file ("Fe1"; a shared site's joined label, "Fe1/Mg1"). */
+export const siteKey = (label: string): string => `site:${label}`;
+export const isSiteKey = (key: string): boolean => key.startsWith("site:");
+
+/** A site's look when the site is an atom of its own, else undefined. */
+export function ownLook(label: string, looks: Readonly<Record<string, Look>>): Look | undefined {
+  const look = looks[siteKey(label)];
+  return look?.own ? look : undefined;
+}
 
 /** Colour of an element: the user's, else the default. */
 export function elementColour(element: string, looks: Readonly<Record<string, Look>>): string {
@@ -517,19 +535,23 @@ export function speciesRadius(species: string, components: readonly Component[],
 
 /** The style of one atom, and a key that is the same for atoms that look the same. */
 function styleOf(atom: CellAtom, spec: SceneSpec): { key: string; style: SphereStyle } {
-  const radius = speciesRadius(atom.species, atom.components, spec.looks);
-  const name = spec.looks[atom.species]?.name ?? atom.species;
-  const colour = elementColour(atom.components[0]!.element, spec.looks);
+  const site = ownLook(atom.label, spec.looks);
+  const radius = site?.radius ?? speciesRadius(atom.species, atom.components, spec.looks);
+  const name = site ? (site.name ?? atom.label) : (spec.looks[atom.species]?.name ?? atom.species);
+  // A site's own colour; a site shared by several elements keeps theirs.
+  const colourOf = (element: string): string => (atom.components.length === 1 ? site?.colour : undefined) ?? elementColour(element, spec.looks);
+  const colour = colourOf(atom.components[0]!.element);
+  const base = site ? siteKey(atom.label) : atom.species;
   const vacant = spec.showVacancy ? Math.max(0, 1 - atom.occupancy) : 0;
-  if (atom.components.length === 1 && vacant < 0.005) return { key: atom.species, style: { colour, radius, name } };
+  if (atom.components.length === 1 && vacant < 0.005) return { key: base, style: { colour, radius, name } };
   // A pie: each element's share of the circle is its occupancy; without the vacancy wedge the shares are scaled to fill the circle.
   const total = vacant >= 0.005 ? 1 : atom.occupancy;
   const order = spec.looks[atom.species]?.order ?? [];
   const rank = (element: string): number => (order.includes(element) ? order.indexOf(element) : order.length);
   const components = atom.components.map((c, index) => ({ c, index })).sort((p, q) => rank(p.c.element) - rank(q.c.element) || p.index - q.index).map(({ c }) => c);
-  const wedges: Wedge[] = components.map((c) => ({ colour: elementColour(c.element, spec.looks), fraction: c.occupancy / total, element: c.element }));
+  const wedges: Wedge[] = components.map((c) => ({ colour: colourOf(c.element), fraction: c.occupancy / total, element: c.element }));
   if (vacant >= 0.005) wedges.push({ colour: VACANCY_COLOUR, fraction: vacant, element: "vacancy" });
-  const key = `${atom.species}@${wedges.map((w) => w.fraction.toFixed(3)).join(",")}`;
+  const key = `${base}@${wedges.map((w) => w.fraction.toFixed(3)).join(",")}`;
   return { key, style: { colour, radius, name, wedges } };
 }
 
@@ -706,7 +728,9 @@ export function buildScene(structure: Structure, spec: SceneSpec = DEFAULT_SPEC)
     styles[key] ??= style;
     const moment = atom.moment ? momentToCartesian(structure, atom.moment) : undefined;
     const displacement = atom.displacement ? displacementToCartesian(structure, atom.displacement) : undefined;
-    return { style: key, species: atom.species, label: atom.label, frac: atom.frac, centre: atom.cart, ...(atom.added ? { added: true } : {}), ...(moment ? { moment } : {}), ...(displacement ? { displacement } : {}) };
+    const tagged = spec.siteLabelPt !== undefined && spec.looks[siteKey(atom.label)]?.tagged !== false;
+    const tag = ownLook(atom.label, spec.looks)?.name ?? atom.label;
+    return { style: key, species: atom.species, label: atom.label, ...(tagged && tag ? { tag } : {}), frac: atom.frac, centre: atom.cart, ...(atom.added ? { added: true } : {}), ...(moment ? { moment } : {}), ...(displacement ? { displacement } : {}) };
   });
   // Arrows. A file gives one kind of vector: moments (an mCIF) or displacements (an ISODISTORT file). Either is
   // drawn in the style chosen: as a moment (through the atom, centred on it) or as a displacement (from the atom's
@@ -772,12 +796,15 @@ export function buildScene(structure: Structure, spec: SceneSpec = DEFAULT_SPEC)
   for (const a of arrows) extent = Math.max(extent, reach(spheres[a.sphere]!.centre) + Math.hypot(a.vector[0], a.vector[1], a.vector[2]) / (a.start === "centre" ? 1 : 2));
   for (const p of cellEdges.flat()) extent = Math.max(extent, reach(p));
   for (const o of orbitals) extent = Math.max(extent, reach(spheres[o.sphere]!.centre) + o.size);
-  // One legend entry per name, in the order the species first appear in the file.
+  // One legend entry per name, in the order the species first appear in the file. A site with its own entry shares
+  // one only when it looks the same too: a name never stands for atoms drawn in two ways without showing both.
   const legend: LegendEntry[] = [];
   if (spec.showLegend) {
     const first = new Map<string, { style: string; site: number }>();
+    const look = (style: SphereStyle): string => JSON.stringify([style.colour, style.radius, style.wedges]);
     spheres.forEach((s, index) => {
-      const name = styles[s.style]!.name ?? s.style;
+      const shown = styles[s.style]!.name ?? s.style;
+      const name = isSiteKey(s.style) ? `${shown}\n${look(styleOf(atoms[index]!, spec).style)}` : shown;
       const site = atoms[index]!.siteIndex;
       const seen = first.get(name);
       // The legend shows the full-strength sphere, not a paled one, when both are drawn.
@@ -785,7 +812,11 @@ export function buildScene(structure: Structure, spec: SceneSpec = DEFAULT_SPEC)
       if (better) first.set(name, { style: s.style, site: seen ? Math.min(seen.site, site) : site });
       else if (site < seen.site) first.set(name, { style: seen.style, site });
     });
-    for (const [name, { style }] of [...first].sort((p, q) => p[1].site - q[1].site)) legend.push({ style, name });
+    for (const [name, { style }] of [...first].sort((p, q) => p[1].site - q[1].site)) {
+      const entry = { style, name: styles[style]!.name ?? name };
+      const twin = legend.some((e) => (isSiteKey(e.style) || isSiteKey(style)) && e.name === entry.name && look(styles[e.style]!) === look(styles[style]!));
+      if (!twin) legend.push(entry);
+    }
   }
   const axes = spec.showAxes ? cellAxes(structure) : [];
   const allAngles = bondAngles(atoms, bonds);
@@ -831,7 +862,7 @@ export function buildScene(structure: Structure, spec: SceneSpec = DEFAULT_SPEC)
         normals: hull.normals,
         flat: hull.flat,
         rule: ruleIndex,
-        colour: rule.polyhedronColour ?? occupancyColour(atoms[c]!.components, spec.looks),
+        colour: rule.polyhedronColour ?? (atoms[c]!.components.length === 1 ? ownLook(atoms[c]!.label, spec.looks)?.colour : undefined) ?? occupancyColour(atoms[c]!.components, spec.looks),
         opacity: rule.polyhedronOpacity ?? DEFAULT_POLYHEDRON_OPACITY,
         look: rule.polyhedronLook ?? "glass",
       });

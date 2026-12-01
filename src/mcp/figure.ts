@@ -23,7 +23,7 @@ import { DEFAULT_CANVAS, fitView, renderSvg, steadyFit, structureCentre, type Ca
 import { isZoomed, NO_ZOOM, zoomedFit, type Zoom } from "../render/zoom";
 import { readProject, type Project } from "../ui/project";
 import type { View } from "../render/view";
-import { buildScene, DEFAULT_DISPLACEMENT_COLOUR, DEFAULT_DISPLACEMENT_LENGTH, DEFAULT_DISPLACEMENT_THICKNESS, DEFAULT_MOMENT_TAIL, DEFAULT_ORBITAL_COLOURS, DEFAULT_ORBITAL_OPACITY, DEFAULT_ORBITAL_OUTLINE_WIDTH, DEFAULT_ORBITAL_SIZE, DEFAULT_SPEC, ORBITAL_OUTLINE_WIDTH_RANGE, DEFAULT_STICK, largestDisplacement, largestMoment, MATERIALS, type ArrowStyle, type Look, type OrbitalRule, type Scene } from "../scene/scene";
+import { buildScene, DEFAULT_DISPLACEMENT_COLOUR, DEFAULT_DISPLACEMENT_LENGTH, DEFAULT_DISPLACEMENT_THICKNESS, DEFAULT_MOMENT_TAIL, DEFAULT_ORBITAL_COLOURS, DEFAULT_ORBITAL_OPACITY, DEFAULT_ORBITAL_OUTLINE_WIDTH, DEFAULT_ORBITAL_SIZE, DEFAULT_SPEC, ORBITAL_OUTLINE_WIDTH_RANGE, DEFAULT_STICK, largestDisplacement, largestMoment, MATERIALS, type ArrowStyle, type Look, type OrbitalRule, type Scene, isSiteKey } from "../scene/scene";
 import { DEFAULT_ISO } from "../scene/orbitals";
 import { DEFAULT_ANGLE_LOOK, type AngleRule } from "../scene/angles";
 import { suggestBonds } from "../scene/autoBonds";
@@ -195,6 +195,9 @@ interface LookState {
   /** The name in the legend, and the order of a shared site's parts (App.tsx, looks). */
   name?: string;
   orderText?: string;
+  /** Of one site ("site:Fe1"): its own legend entry, and whether it has site labels. */
+  own?: boolean;
+  tagged?: boolean;
 }
 
 /** The figure's state, and the page's operations on it. */
@@ -384,6 +387,8 @@ export class Figure implements Page {
         ...(look.colour !== undefined ? { colour: look.colour } : {}),
         ...(look.radiusText !== undefined && look.radiusText.trim() !== "" && radius >= 0.05 && radius <= 5 ? { radius } : {}),
         ...(look.name !== undefined && look.name.trim() !== "" ? { name: look.name.trim() } : {}),
+        ...(look.own ? { own: true } : {}),
+        ...(look.tagged === false ? { tagged: false } : {}),
       };
     }
     return out;
@@ -607,9 +612,9 @@ export class Figure implements Page {
       file: this.fileName,
       format: structure.format ?? "",
       cell: `a ${c.a.toFixed(4)}, b ${c.b.toFixed(4)}, c ${c.c.toFixed(4)} Å; α ${c.alpha.toFixed(2)}, β ${c.beta.toFixed(2)}, γ ${c.gamma.toFixed(2)}°`,
-      elements: [...new Set([...this.species(), ...species])].map((key) => ({
+      elements: [...new Set([...this.species(), ...species.filter((k) => !isSiteKey(k))])].map((key) => ({
         element: key,
-        count: scene ? scene.spheres.filter((x) => x.style === key).length : 0,
+        count: scene ? scene.spheres.filter((x) => x.style === key || (x.species === key && isSiteKey(x.style))).length : 0,
         colour: scene?.styles[key]?.colour ?? "",
         radius: scene?.styles[key]?.radius ?? 0,
         hidden: this.looks[key]?.hidden === true,

@@ -32,6 +32,8 @@ export interface Site {
   /** Fractional coordinates as given in the file. */
   readonly frac: Vec3;
   readonly occupancy: number;
+  /** The label of the place it shares, when that is not its elements' labels joined (a shared site written out by MOTIF). */
+  readonly place?: string;
   /** The multiplicity the file states for this site, when it states one. */
   readonly statedMultiplicity?: number;
   /** Magnetic moment in Bohr magnetons, as components along the unit vectors of the cell edges a, b, c (the mCIF "crystalaxis" form). */

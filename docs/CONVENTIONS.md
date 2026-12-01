@@ -413,10 +413,26 @@ Structure tab; the user's choices of 2026-11-23.
   not installed are marked) or typed by name; it must be a font of the computer (the PNG is drawn from the SVG
   alone, which cannot use a font loaded by the page), and the page says when it is missing.
 - Text stays live text in the SVG; on a system without Avenir the letters look different, the drawing does not.
-- Site labels (2026-11-30, the user's choice of "Label atoms by site"): off by default; when on, every drawn atom
-  carries its site's name from the file (Fe1, O2; a shared site its joined name, Fe1/Mg1) at its upper right, live
-  text at 7 pt by default (1 to 400), with a thin white halo so it reads over bonds. In Visual › Lettering, the PNG
-  and the MCP server (`siteLabels`, `siteLabelPt`).
+- Site labels (2026-11-30, the user's choice of "Label atoms by site"): off by default; when on, the drawn atoms
+  carry their site's name from the file (Fe1, O2; a shared site its joined name, Fe1/Mg1; a site with its own legend
+  entry the name given to it), live text at 7 pt by default (1 to 400), with a thin white halo so it reads over bonds.
+  In Visual › Lettering, the PNG and the MCP server (`siteLabels`, `siteLabelPt`). Each site's labels can be turned
+  off there.
+- **Tidy labels** (2026-12-01, the user's choice; `src/render/siteLabels.ts`): an atom of which less than a quarter can
+  be seen past the atoms in front gets no label. Every other label takes the first free spot of eight round its atom
+  (upper right first), atoms nearest the viewer first. Free: inside the structure's space, overlapping no other label
+  or angle label and no other atom that can be seen, and nearer its own atom than any other, so it cannot be read as
+  another atom's. A label with no free spot is left out; the panel says how many were drawn and left out. Bonds,
+  arrows, orbitals and polyhedra are not kept clear. The GPU preview draws no labels. Checked by comparing every label
+  with every other label and atom on four structures, two views each (`tests/siteLabels.test.ts`).
+- **Sites as atoms of their own** (2026-12-01, the user's request; Visual › Atoms, "Sites with their own legend
+  entry", off for every site at first): a ticked site has its own legend entry, name, radius and colour, each starting
+  from its element's (the name from its label in the file). A site shared by several elements keeps their colours in its
+  pie. Its bonds' halves and polyhedra take its colour; which bonds, polyhedra, angles and orbitals are drawn still goes
+  by element. Two entries of one name are both shown when they look different. Sites with one label in the file are one
+  site here; files with more than 60 sites list none. Kept in projects, with the file (not in saved settings); the MCP
+  server draws them when it opens a project, but has no tool to set them, nor has the assistant. Checked: the atoms of
+  each site against gemmi on seven published structures (2026-12-01), and page and server SVGs byte for byte.
 
 ## Figure size, text and saving
 
@@ -430,7 +446,8 @@ Structure tab; the user's choices of 2026-11-23.
   1440 units wide with that shape, the SVG states the size (`width="8.5cm"`), so a drawing program places it
   at exactly that size, and the PNG is that size at a chosen dpi (300 by default), with the dpi written in
   the file.
-- The page shows the whole canvas, as large as the frame allows.
+- The page shows the whole canvas, as large as the frame allows, with a thin line round its edge (the user's
+  request, 2026-12-01): on the page only, just outside the canvas, never in a saved file.
 - **Restoring after leaving by accident** (the user's request, 2026-11-30; `src/ui/draft.ts`): the open figure (its
   structure file and every choice, as in a project) is kept in this browser's own storage (IndexedDB, on this
   computer, never sent anywhere), a second after each change and when the page is hidden. One figure only. When

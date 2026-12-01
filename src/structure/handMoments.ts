@@ -61,6 +61,7 @@ export function cellContents(structure: Structure): Structure {
         element: c.element,
         frac: atom.frac,
         occupancy: c.occupancy,
+        ...(atom.components.length > 1 ? { place: atom.label } : {}),
         ...(atom.moment ? { moment: atom.moment } : {}),
       });
     }

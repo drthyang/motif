@@ -10,14 +10,14 @@ import { VERSION } from "../version";
 import { previewFrame } from "../preview/data";
 import { PREVIEW_FROM, usePreview } from "../preview/usePreview";
 import { AnglePlot } from "./AnglePlot";
-import { DEFAULT_CANVAS, fitView, renderSvg, steadyFit, structureCentre, structureHeight, type Canvas, type Fit, type PhysicalSize, PT_PER, ptPerUnit, LEGEND_FONT, AXES_FONT, ANGLE_LABEL_SIZE } from "../render/svg";
+import { DEFAULT_CANVAS, fitView, renderSvg, steadyFit, structureCentre, structureHeight, type Canvas, type Fit, type PhysicalSize, PT_PER, ptPerUnit, LEGEND_FONT, AXES_FONT, ANGLE_LABEL_SIZE, siteLabelPlan, layoutAll } from "../render/svg";
 import { NO_ZOOM, isZoomed, panBy, parseZoomPercent, zoomAbout, zoomToBox, zoomedFit, type Zoom } from "../render/zoom";
 import {
   between, directAxes, presetView, VIEW_PRESETS, type ViewPreset, directionVector, fromBehind, lowIndexDirections, nearestDirection, openingNumbers, numbersFromView, readView, rolled, snapTo, viewAlong, viewFromNumbers,
   writeDirection, writeView, type Axis, type Direction, type ViewNumbers,
 } from "../render/camera";
 import { DEFAULT_TILT, DEFAULT_TURN, DEFAULT_VIEW, dragView, type View } from "../render/view";
-import { type ArrowStyle, AXES_COLOURS, buildScene, MATERIALS, type CellStyle, type Material, DEFAULT_SPEC, DEFAULT_STICK, elementColour, largestDisplacement, largestMoment, speciesRadius, DEFAULT_DISPLACEMENT_LENGTH, DEFAULT_DISPLACEMENT_COLOUR, DEFAULT_DISPLACEMENT_THICKNESS, DEFAULT_MOMENT_TAIL, DEFAULT_ORBITAL_COLOURS, DEFAULT_ORBITAL_OPACITY, DEFAULT_ORBITAL_SIZE, DEFAULT_ORBITAL_OUTLINE_WIDTH, ORBITAL_OUTLINE_WIDTH_RANGE, ORBITAL_SCHEMES, ORBITAL_TEXTURES, type OrbitalTexture, type Look, type OrbitalRule, type Scene, withoutOrbitals } from "../scene/scene";
+import { type ArrowStyle, AXES_COLOURS, buildScene, MATERIALS, type CellStyle, type Material, DEFAULT_SPEC, DEFAULT_STICK, elementColour, largestDisplacement, largestMoment, speciesRadius, DEFAULT_DISPLACEMENT_LENGTH, DEFAULT_DISPLACEMENT_COLOUR, DEFAULT_DISPLACEMENT_THICKNESS, DEFAULT_MOMENT_TAIL, DEFAULT_ORBITAL_COLOURS, DEFAULT_ORBITAL_OPACITY, DEFAULT_ORBITAL_SIZE, DEFAULT_ORBITAL_OUTLINE_WIDTH, ORBITAL_OUTLINE_WIDTH_RANGE, ORBITAL_SCHEMES, ORBITAL_TEXTURES, type OrbitalTexture, type Look, type OrbitalRule, type Scene, withoutOrbitals, isSiteKey, siteKey } from "../scene/scene";
 import { DEFAULT_ISO, ORBITALS } from "../scene/orbitals";
 import { expandToUnitCell } from "../structure/expand";
 import { DEFAULT_ANGLE_LOOK, type AngleRule } from "../scene/angles";
@@ -92,6 +92,9 @@ function rangeFromText(text: readonly string[], boundary: BoundaryRule): Range |
   if (v.some((x) => !Number.isFinite(x))) return null;
   return { from: [v[0]!, v[1]!, v[2]!], to: [v[3]!, v[4]!, v[5]!], boundary };
 }
+
+/** Up to this many sites are listed one by one in the panel (a supercell has thousands). */
+const SITES_LISTED = 60;
 
 export function App() {
   const [structure, setStructure] = useState<Structure | null>(null);
@@ -181,7 +184,8 @@ export function App() {
   // The user's changes to colours, sizes and names. Radii are kept as typed, so a box can be emptied while editing.
   // Element colours and radii from loaded settings: each newly opened file starts from them.
   const preferredLooks = useRef<Record<string, { colour?: string; radiusText?: string }>>({});
-  const [looks, setLooks] = useState<Record<string, { colour?: string; radiusText?: string; name?: string; hidden?: boolean; orderText?: string }>>({});
+  // Keyed by element, species ("Fe/Mg") or site ("site:Fe1": `own` and `tagged`, its legend entry and its labels).
+  const [looks, setLooks] = useState<Record<string, { colour?: string; radiusText?: string; name?: string; hidden?: boolean; orderText?: string; own?: boolean; tagged?: boolean }>>({});
   // ---- The view. It is kept as a rotation matrix; the four numbers (axis up, turn, tilt, roll) are read from it,
   // so they are always true, whatever moved the view.
   const [upAxis, setUpAxis] = useState<Axis>(2);
@@ -468,7 +472,7 @@ export function App() {
     }
   }, [structure, modesOn, momentRules]);
   const [showAxes, setShowAxes] = useState(true);
-  const setLook = (key: string, change: { colour?: string; radiusText?: string; name?: string; hidden?: boolean; orderText?: string }) =>
+  const setLook = (key: string, change: { colour?: string; radiusText?: string; name?: string; hidden?: boolean; orderText?: string; own?: boolean; tagged?: boolean }) =>
     setLooks((all) => ({ ...all, [key]: { ...all[key], ...change } }));
   const last = useRef<{ x: number; y: number } | null>(null);
   // While dragging, the placement of the moment the drag began is kept, so the figure turns without jumping.
@@ -627,15 +631,17 @@ export function App() {
 
   // What the file holds: its elements, and its species (an element, or several sharing a site).
   const contents = useMemo(() => {
-    if (!structure) return { elements: [] as string[], species: [] as { key: string; components: { element: string; occupancy: number }[]; varied: boolean }[] };
+    if (!structure) return { elements: [] as string[], species: [] as { key: string; components: { element: string; occupancy: number }[]; varied: boolean }[], sites: [] as { label: string; species: string; components: { element: string; occupancy: number }[] }[] };
+    const sites = new Map<string, { label: string; species: string; components: { element: string; occupancy: number }[] }>();
     const species = new Map<string, { key: string; components: { element: string; occupancy: number }[]; varied: boolean }>();
     for (const atom of expandToUnitCell(structure).atoms) {
+      if (!sites.has(atom.label)) sites.set(atom.label, { label: atom.label, species: atom.species, components: [...atom.components] });
       const seen = species.get(atom.species);
       const text = JSON.stringify(atom.components);
       if (!seen) species.set(atom.species, { key: atom.species, components: [...atom.components], varied: false });
       else if (JSON.stringify(seen.components) !== text) seen.varied = true;
     }
-    return { elements: [...new Set(structure.sites.map((x) => x.element))], species: [...species.values()] };
+    return { elements: [...new Set(structure.sites.map((x) => x.element))], species: [...species.values()], sites: [...sites.values()] };
   }, [structure]);
   const sceneLooks = useMemo(() => {
     const out: Record<string, Look> = {};
@@ -647,6 +653,8 @@ export function App() {
         ...(look.colour !== undefined ? { colour: look.colour } : {}),
         ...(look.radiusText !== undefined && look.radiusText.trim() !== "" && radius >= 0.05 && radius <= 5 ? { radius } : {}),
         ...(look.name !== undefined && look.name.trim() !== "" ? { name: look.name.trim() } : {}),
+        ...(look.own ? { own: true } : {}),
+        ...(look.tagged === false ? { tagged: false } : {}),
       };
     }
     return out;
@@ -837,6 +845,11 @@ export function App() {
     lastStructureOf.current = structure;
     return lastStructure.current;
   }, [scene, bareScene, view, canvasOptions, fit, previewing, moving, adjusting, hasOrbitals, exactReady, exact, structure]);
+  // How many site labels are drawn and left out, for the page to say; not while the structure moves.
+  const labelPlan = useMemo(
+    () => (scene?.siteLabels && fit && !moving ? siteLabelPlan(scene, canvasOptions, layoutAll(withoutOrbitals(scene), view, canvasOptions, fit)) : null),
+    [scene, view, canvasOptions, fit, moving],
+  );
   const bandSvg = useMemo(() => (scene && fit ? renderSvg(scene, view, canvasOptions, fit, "band") : ""), [scene, view, canvasOptions, fit]);
   /** The structure file and everything set for it (project.ts), or null with no file open. */
   const currentProject = (): Project | null => {
@@ -1061,7 +1074,7 @@ export function App() {
   // Element colours and radii only: names, hidden species and wedge orders belong to one file.
   const elementLooks = Object.fromEntries(
     Object.entries(looks)
-      .filter(([k]) => !k.includes("/"))
+      .filter(([k]) => !k.includes("/") && !isSiteKey(k))
       .map(([k, l]) => [k, { ...(l.colour ? { colour: l.colour } : {}), ...(l.radiusText ? { radiusText: l.radiusText } : {}) }])
       .filter(([, l]) => Object.keys(l as object).length > 0),
   );
@@ -1195,9 +1208,9 @@ export function App() {
         file: fileName,
         format: structure!.format ?? "",
         cell: `a ${c.a.toFixed(4)}, b ${c.b.toFixed(4)}, c ${c.c.toFixed(4)} Å; α ${c.alpha.toFixed(2)}, β ${c.beta.toFixed(2)}, γ ${c.gamma.toFixed(2)}°`,
-        elements: [...new Set([...contents.species.map((x) => x.key), ...species])].map((key) => ({
+        elements: [...new Set([...contents.species.map((x) => x.key), ...species.filter((k) => !isSiteKey(k))])].map((key) => ({
           element: key,
-          count: scene ? scene.spheres.filter((x) => x.style === key).length : 0,
+          count: scene ? scene.spheres.filter((x) => x.style === key || (x.species === key && isSiteKey(x.style))).length : 0,
           colour: scene?.styles[key]?.colour ?? "",
           radius: scene?.styles[key]?.radius ?? 0,
           hidden: looks[key]?.hidden === true,
@@ -2321,6 +2334,44 @@ goTo(presetView(structure.cell, e.target.value as ViewPreset));
                   </div>
                 </div>
               ))}
+              {contents.sites.length > 0 && contents.sites.length <= SITES_LISTED ? (
+                <div className="rule" data-testid="sites">
+                  <p className="sub">Sites with their own legend entry:</p>
+                  {contents.sites.map((x) => {
+                    const key = siteKey(x.label);
+                    const look = looks[key];
+                    return (
+                      <div key={key} data-testid={`site-${x.label}`}>
+                        <label className="row" title={`Show ${x.label} as an atom of its own in the legend, with its own name, colour and size`}>
+                          <input type="checkbox" data-testid={`own-${x.label}`} checked={look?.own === true} onChange={(e) => setLook(key, { own: e.target.checked })} />
+                          {x.label}
+                        </label>
+                        {look?.own && (
+                          <div className="row">
+                            {x.components.length === 1 && (
+                              <input type="color" title={`Colour of ${x.label}`} data-testid={`own-colour-${x.label}`} value={look.colour ?? elementColour(x.components[0]!.element, sceneLooks)} onChange={(e) => setLook(key, { colour: e.target.value })} />
+                            )}
+                            <input type="text" className="name" aria-label={`Name of ${x.label}`} title="Its name in the legend and on its labels" data-testid={`own-name-${x.label}`} value={look.name ?? x.label} onChange={(e) => setLook(key, { name: e.target.value })} />
+                            <input
+                              type="number"
+                              step={0.05}
+                              min={0.05}
+                              max={5}
+                              aria-label={`Radius of ${x.label}, Å`}
+                              data-testid={`own-radius-${x.label}`}
+                              value={look.radiusText ?? speciesRadius(x.species, x.components, sceneLooks).toFixed(2)}
+                              onChange={(e) => setLook(key, { radiusText: e.target.value })}
+                            />
+                            Å
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : contents.sites.length > SITES_LISTED ? (
+                <p className="sub" data-testid="sites-many">{`This file has ${contents.sites.length} sites, too many to list (at most ${SITES_LISTED}).`}</p>
+              ) : null}
               <label className="row">
                 <input type="checkbox" data-testid="show-vacancy" checked={showVacancy} onChange={(e) => setShowVacancy(e.target.checked)} />
                 Show a vacant share as an empty wedge
@@ -2653,7 +2704,7 @@ goTo(presetView(structure.cell, e.target.value as ViewPreset));
               </label>
             </Section>
             <Section tab="visual" title="Lettering" hint="A text size in pt is exact in the saved figure: with a size on paper, 9 pt is 9 pt there; with Fit the frame, 1 px of the figure counts as 1 pt (as Keynote and Illustrator place an SVG). The font must be a font of this computer: the PNG is drawn from the SVG alone, which cannot use a font loaded by the page. Text stays live text in the SVG.">
-              <label className="row" title="Write each atom's site label from the file (Fe1, Fe2, O3, …) beside it, in this lettering, on top of the structure">
+              <label className="row" title="Write each atom's site label from the file (Fe1, Fe2, O3, …) beside it, in this lettering; atoms behind others get none, and labels never overlap">
                 <input type="checkbox" data-testid="site-labels" checked={siteLabels} onChange={(e) => setSiteLabels(e.target.checked)} />
                 Site labels (Fe1, Fe2, …)
               </label>
@@ -2663,6 +2714,23 @@ goTo(presetView(structure.cell, e.target.value as ViewPreset));
                   <input type="number" step={0.5} min={1} max={400} data-testid="site-label-pt" title="Size of the site labels, in pt" value={siteLabelPtText} onChange={(e) => setSiteLabelPtText(e.target.value)} />
                   <span className="unit">pt</span>
                 </div>
+              )}
+              {siteLabels && contents.sites.length <= SITES_LISTED && (
+                <div className="row" data-testid="tagged-sites">
+                  {contents.sites.map((x) => (
+                    <label key={x.label} className="row" title={`Label the atoms of ${x.label}`}>
+                      <input type="checkbox" data-testid={`tag-${x.label}`} checked={looks[siteKey(x.label)]?.tagged !== false} onChange={(e) => setLook(siteKey(x.label), { tagged: e.target.checked })} />
+                      {sceneLooks[siteKey(x.label)]?.own ? (sceneLooks[siteKey(x.label)]!.name ?? x.label) : x.label}
+                    </label>
+                  ))}
+                </div>
+              )}
+              {labelPlan && (
+                <p className="sub" data-testid="labels-left-out">
+                  {`${labelPlan.placed.length} label${labelPlan.placed.length === 1 ? "" : "s"} drawn`}
+                  {labelPlan.covered > 0 ? `; ${labelPlan.covered} left out on atoms behind others` : ""}
+                  {labelPlan.crowded > 0 ? `; ${labelPlan.crowded} left out for want of room` : ""}.
+                </p>
               )}
               <div className="row">
                 <span className="lab">font</span>
