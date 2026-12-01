@@ -450,7 +450,7 @@ Structure tab; the user's choices of 2026-11-23.
   |---------|--------|------|
   | Nature | 89 mm (single column), 120 mm (one and a half, of 120 to 136), 183 mm (double) | 7 pt (5 to 7 asked) |
   | Science family (Science, Sci. Adv., Sci. Transl. Med., Sci. Immunol., Sci. Robot., Sci. Signal.; 2026-11-28) | 5.7, 12.1, 18.4 cm (1, 2, 3 columns) | 7 pt (not smaller than 5) |
-  | Physical Review journals (PRL, PRX, PRX Quantum, PRA to PRE, PR Applied, Materials, Research; 2026-11-28) | 8.6 cm (1 column, as APS states; 8.5 cm until 2026-11-28), 17.8 cm (2 columns) | lettering and symbols 2 mm high |
+  | Physical Review journals (PRL, PRX, PRX Quantum, PRA to PRE, PR Applied, Materials, Research; 2026-11-28; Reviews of Modern Physics, 2026-12-01) | 8.6 cm (1 column, as APS states; 8.5 cm until 2026-11-28), 17.8 cm (2 columns) | lettering and symbols 2 mm high |
   | ACS journals (JACS, Inorg. Chem., Chem. Mater.) | 3.33 in (single), 7 in (double) | 7 pt (at least 4.5) |
   | Nature Communications, Nature Materials, Nature Physics (one template) | 88 mm (single), 180 mm (double) | 7 pt (5 to 7 asked) |
   | RSC journals (Dalton Trans., CrystEngComm, J. Mater. Chem. A and C) | 8.3 cm (single), 17.1 cm (double) | 7 pt (no figure text size given) |

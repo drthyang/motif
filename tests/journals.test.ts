@@ -98,7 +98,7 @@ describe("journal templates", () => {
     expect(matchJournal({ journal: "Physical Review", column: "2/3" }, "1")).toMatch(/no column/);
     // The journal's name given as the publisher (a small model did this).
     expect(matchJournal({ publisher: "Physical Review", column: "one column", width: "half" }, "1")).toEqual({ id: "aps-1", part: "1/2" });
-    expect(describeJournal("aps-1", "1/2")).toMatch(/^Physical Review Letters, .*Physical Review Research, 1 column, 8\.6 cm, 1\/2 width = 4\.3 cm$/);
+    expect(describeJournal("aps-1", "1/2")).toMatch(/^Physical Review Letters, .*Physical Review Research, Reviews of Modern Physics, 1 column, 8\.6 cm, 1\/2 width = 4\.3 cm$/);
     expect(describeJournal("nature-2", "1")).toBe("Nature, double column, 183 mm, full width");
   });
 
@@ -126,11 +126,14 @@ describe("journal templates", () => {
   });
 
   it("every Physical Review journal finds the APS template, 8.6 cm a column as APS states (the user, 2026-11-28)", () => {
-    for (const journal of ["Physical Review", "Physical Review Letters", "PRL", "Phys. Rev. Lett.", "Physical Review X", "PRX Quantum", "Physical Review B", "Phys. Rev. B", "Physical Review Materials", "Physical Review Applied", "Physical Review Research", "Physical Review E"]) {
+    for (const journal of ["Physical Review", "Physical Review Letters", "PRL", "Phys. Rev. Lett.", "Physical Review X", "PRX Quantum", "Physical Review B", "Phys. Rev. B", "Physical Review Materials", "Physical Review Applied", "Physical Review Research", "Physical Review E", "Reviews of Modern Physics", "Rev. Mod. Phys.", "RMP"]) {
       const found = matchJournal({ journal, column: "1 column" }, "1");
       expect(typeof found === "string" ? found : found.id, journal).toBe("aps-1");
     }
     expect(journalSize("aps-2")!.width).toBe(17.8);
+    // Reviews of Modern Physics takes the APS template and its column widths (the user, 2026-12-01).
+    const rmp = matchJournal({ publisher: "APS", journal: "Reviews of Modern Physics", column: "2 columns" }, "1");
+    expect(typeof rmp === "string" ? rmp : rmp.id).toBe("aps-2");
     expect(journalSize("aps-1")!.of.note).toMatch(/2 mm.*0\.18 mm \(0\.5 pt\).*600 dpi/);
   });
 });

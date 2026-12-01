@@ -21,7 +21,7 @@
  *   user, 2026-11-28 (journals.aps.org refuses automated access). The template uses 8.6 cm, the value APS states
  *   (3 3/8 in is 8.57 cm; until 2026-11-28 the template had 8.5 cm). APS gives no number for 1.5 or 2 columns:
  *   17.8 cm (7 in) is the REVTeX two-column page width, and no 1.5-column size is offered. Reviews of Modern Physics
- *   is not included (not a Physical Review journal, and not covered by that text).
+ *   (also APS) uses the same template, with the same column widths (the user's choice, 2026-12-01).
  * - ACS journals: single column up to 240 pt (3.33 in), double 300 to 504 pt (4.17 to 7 in); lettering at least
  *   4.5 pt; lines at least 0.5 pt; height at most 660 pt (9.17 in) with the caption. ACS author guidelines: the same
  *   paragraph on the pages of JACS, Inorganic Chemistry and Chemistry of Materials.
@@ -103,15 +103,16 @@ export const JOURNALS: readonly Journal[] = [
   },
   {
     publisher: "American Physical Society",
-    // Every Physical Review journal shares these rules (the user, 2026-11-28); the ids stay as they were.
-    name: "Physical Review Letters, Physical Review X, PRX Quantum, Physical Review A, B, C, D, E, Physical Review Applied, Physical Review Materials, Physical Review Research",
+    // Every Physical Review journal shares these rules (the user, 2026-11-28), and Reviews of Modern Physics takes
+    // the same template (the user, 2026-12-01); the ids stay as they were.
+    name: "Physical Review Letters, Physical Review X, PRX Quantum, Physical Review A, B, C, D, E, Physical Review Applied, Physical Review Materials, Physical Review Research, Reviews of Modern Physics",
     sizes: [
       { id: "aps-1", label: "1 column, 8.6 cm", width: 8.6, unit: "cm" },
       { id: "aps-2", label: "2 columns, 17.8 cm", width: 17.8, unit: "cm" },
     ],
     text: { capitalsMm: 2 },
-    aliases: ["PRL", "PRA", "PRB", "PRC", "PRD", "PRE"],
-    note: "Physical Review journals: lettering and symbols at least 2 mm high, lines at least 0.18 mm (0.5 pt), 600 dpi or more; 1.5 or 2 columns only if the detail needs it.",
+    aliases: ["PRL", "PRA", "PRB", "PRC", "PRD", "PRE", "RMP"],
+    note: "Physical Review journals and Reviews of Modern Physics: lettering and symbols at least 2 mm high, lines at least 0.18 mm (0.5 pt), 600 dpi or more; 1.5 or 2 columns only if the detail needs it.",
   },
   {
     publisher: "American Chemical Society",
