@@ -16,7 +16,7 @@ const page = (calls: unknown[][]): Page => ({
   removeBonds: () => null,
   setView: () => null,
   setCells: () => null,
-  useJournal: () => ({ applied: "" }),
+  useJournal: (r) => (calls.push(["journal", r]), { applied: "" }),
   setMoments: () => ({ applied: "" }),
   clearMoments: () => null,
   markAngles: () => ({ applied: "" }),
@@ -130,5 +130,21 @@ describe("an exchange with the assistant", () => {
     expect(results[1]).toMatch(/declined/);
     expect(events.some((e) => e.kind === "working" && e.what === "Thinking…")).toBe(true);
     expect(events.some((e) => e.kind === "tool" && e.result.startsWith("Declined: change bonds"))).toBe(true);
+  });
+
+  it("use_journal stays at full width unless the user's message asks for a share (the user's rule, 2026-12-01)", async () => {
+    const run = async (ask: string) => {
+      const calls: unknown[][] = [];
+      const { client, sent } = scripted([[tool("j", "use_journal", { journal: "Physical Review B", width: "1/2" })], [text("Done.")]]);
+      await exchange(client, "fake", [], ask, page(calls), () => {});
+      const answer = JSON.stringify(sent[1]!.messages.at(-1));
+      return { calls, answer };
+    };
+    const unasked = await run("Size the figure for PRB");
+    expect(unasked.calls).toEqual([["journal", { journal: "Physical Review B", width: "full" }]]);
+    expect(unasked.answer).toMatch(/Kept at full width/);
+    const asked = await run("Size the figure for PRB, half width");
+    expect(asked.calls).toEqual([["journal", { journal: "Physical Review B", width: "1/2" }]]);
+    expect(asked.answer).not.toMatch(/Kept at full width/);
   });
 });

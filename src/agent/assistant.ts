@@ -207,7 +207,7 @@ export async function exchange(
         }
       }
       onEvent({ kind: "working", what: looking ? "Looking at the figure…" : `Changing: ${words}` });
-      const r = runTool(page, c.name, input);
+      const r = runTool(page, c.name, input, { userText });
       // Let the page apply this change before the next call reads it: the page's state updates after a render, so
       // a second call in the same reply (highlight the bonds just added) read the figure as it was before (seen in
       // the trials, 2026-11-26).
