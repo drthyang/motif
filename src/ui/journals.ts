@@ -279,3 +279,31 @@ export function describeJournal(id: string, part: PartId): string {
   const base = `${size.journal}, ${size.label}`;
   return part === "1" ? `${base}, full width` : `${base}, ${part} width = ${partWidth(size.width, part)} ${size.unit}`;
 }
+
+/**
+ * Whether a person's words ask for a share of the column width: half, a third, a quarter, 1/2, 1/3, 1/4 (or ½ ⅓ ¼).
+ * "One and a half columns" is a column count, not a share.
+ */
+export function asksForShare(text: string): boolean {
+  const t = text.toLowerCase().replace(/(one|1)\s+and\s+a\s+half|1\.5/g, " ");
+  return /\b(half|halves|third|thirds|quarter|quarters)\b|(?<![\d.])1\s*\/\s*[234](?![\d.])|[½⅓¼]/.test(t);
+}
+
+/**
+ * The assistant's journal request held to full width unless the user's own message asks for a share (the user's rule,
+ * 2026-12-01: a local model sometimes picked half a column unasked). A share given as the width, or written where the
+ * column goes, goes back to the figure's own share (full, or one asked for in an earlier message); a request
+ * that names no width keeps the page's current share. `held` says whether
+ * anything was changed, so the answer can tell the model.
+ */
+export function holdFullWidth(req: { publisher?: string; journal?: string; column?: string; width?: string }, userText: string, currentPart: PartId): { req: { publisher?: string; journal?: string; column?: string; width?: string }; held: boolean } {
+  if (asksForShare(userText)) return { req, held: false };
+  const found = matchJournal({ ...req }, currentPart);
+  // The share the figure already has is kept: the person chose it earlier ("half width", then "now use Nature").
+  if (typeof found === "string" || found.part === "1" || found.part === currentPart) return { req, held: false };
+  // Back to the share the figure has: full width, or a share the person asked for earlier.
+  const out = { ...req, width: currentPart === "1" ? "full" : currentPart };
+  // A share put where the column goes ("column: 1/2") is dropped, so the column is the template's first.
+  if (req.column && asksForShare(req.column)) delete (out as { column?: string }).column;
+  return { req: out, held: true };
+}

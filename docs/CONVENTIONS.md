@@ -460,7 +460,10 @@ Structure tab; the user's choices of 2026-11-23.
   journal's size in pt, and shows the journal's limits. The choice is made in steps: publisher, journal, column
   (the user's wish); choosing a publisher or a journal takes its first column at once. Journals with the same
   widths and text are one template (the user's wish). Under "width" the figure takes the full width, 1/2, 1/3 or 1/4 of it (one panel in a row of
-  two, three or four), rounded to 0.01 cm or in; the text keeps the journal's size. Values and their sources (each journal's own author
+  two, three or four), rounded to 0.01 cm or in; the text keeps the journal's size. The page's assistant keeps
+  full width unless the person's message asks for a share (half, a third, a quarter, 1/2, 1/3, 1/4); a share the
+  model picks unasked goes back to the figure's own share (full, or one the person asked for earlier) and the model
+  is told (the user, 2026-12-01). Values and their sources (each journal's own author
   pages, read 2026-11-23) are in the header of `src/ui/journals.ts`:
 
   | Journal | Widths | Text |

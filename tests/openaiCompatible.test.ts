@@ -17,6 +17,7 @@ const page = (calls: unknown[][]): Page => ({
   setView: () => null,
   setCells: () => null,
   useJournal: () => ({ applied: "" }),
+  journalShare: () => "1",
   setMoments: () => ({ applied: "" }),
   clearMoments: () => null,
   markAngles: () => ({ applied: "" }),
