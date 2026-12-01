@@ -161,7 +161,7 @@ export function readVesta(text: string, fileName: string): Structure {
     ...(spaceGroupName ? { spaceGroupName } : {}),
     // VESTA writes every operation, centring included, and its GROUP symbol may be in another setting than the
     // operations (a C2'/m' group written in an I-centred cell): the list is checked, not the symbol's letter.
-    operations: checkedGroup(operations, undefined),
+    operations: checkedGroup(operations),
     sites: sites.map(({ index, ...s }) => (moments.has(index) ? { ...s, moment: moments.get(index)! } : s)),
     magnetic,
     format: "VESTA",

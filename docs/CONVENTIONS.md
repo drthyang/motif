@@ -26,6 +26,10 @@ see the [README](../README.md).
 
 - The symmetry operations are taken from the file and checked to form a complete group.
   A file that gives only a space-group symbol is refused, not guessed.
+- When the symbol's lattice letter (P, A, B, C, I, F) and the centring translations in the listed operations
+  disagree, the listed operations are used and the page shows one line naming the mismatch (the user, 2026-12-01,
+  "Accept, and show a note"; until then such a file was refused). R is not compared, as its centring depends on
+  the axes chosen.
 - Symmetry images of one site closer than 0.05 Å are one atom (a site on a symmetry element).
 - Sites of the file that put different elements at the same place (within 0.05 Å) are one atom,
   a *shared site*, named by its elements ("Fe/Mg") until the user renames it. It is drawn as a pie

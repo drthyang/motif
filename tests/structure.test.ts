@@ -158,8 +158,22 @@ describe("reading", () => {
     expect(() => readCif(minimal(["x,y,z", "-y,x,z"]))).toThrow(/not a complete group/);
   });
 
-  it("refuses a centred space group whose list lacks the centring", () => {
-    expect(() => readCif(minimal(["x,y,z", "-x,-y,-z"], "C 2/m"))).toThrow(/centring/);
+  it("a centring letter the listed operations do not match: the list is used, with one note (the user, 2026-12-01)", () => {
+    // C-centred symbol, primitive list: read, not refused.
+    const c = readCif(minimal(["x,y,z", "-x,-y,-z"], "C 2/m"));
+    expect(c.operations.length).toBe(2);
+    expect(c.notes).toEqual([`The symbol "C 2/m" says C-centred, but the listed operations have no centring translation; the listed operations are used.`]);
+    // Primitive symbol, list with a C centring.
+    const p = readCif(minimal(["x,y,z", "-x,-y,-z", "x+1/2,y+1/2,z", "-x+1/2,-y+1/2,-z"], "P -1"));
+    expect(p.operations.length).toBe(4);
+    expect(p.notes).toEqual([`The symbol "P -1" says primitive, but the listed operations have the centring translation (½, ½, 0); the listed operations are used.`]);
+    // I-centred symbol, list with a C centring.
+    expect(readCif(minimal(["x,y,z", "-x,-y,-z", "x+1/2,y+1/2,z", "-x+1/2,-y+1/2,-z"], "I -1")).notes?.[0]).toMatch(/says I-centred, .* \(½, ½, 0\);/);
+    // Letter and list agree: no note.
+    expect(readCif(minimal(["x,y,z", "-x,-y,-z", "x+1/2,y+1/2,z", "-x+1/2,-y+1/2,-z"], "C -1")).notes).toBeUndefined();
+    expect(readCif(minimal(["x,y,z", "-x,-y,-z"], "P -1")).notes).toBeUndefined();
+    // R is not compared: its centring depends on the axes chosen.
+    expect(readCif(minimal(["x,y,z", "-x,-y,-z"], "R -3")).notes).toBeUndefined();
   });
 
   it("refuses text that is not a CIF", () => {

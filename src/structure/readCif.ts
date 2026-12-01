@@ -47,9 +47,10 @@ const CENTRING: Readonly<Record<string, readonly Vec3[]>> = {
  * The operations listed in the file. MOTIF does not build a space group from
  * its symbol: a file without an operation list is refused rather than guessed.
  * The list is checked to be a complete group (identity present, no duplicates,
- * closed under composition) and to hold the centring its lattice letter says.
+ * closed under composition). Its centring is compared with the symbol's lattice
+ * letter by centringNote; the list is what is used.
  */
-function readOperations(items: Map<string, string>, loops: Loop[], spaceGroupName: string | undefined): SymmetryOperation[] {
+function readOperations(items: Map<string, string>, loops: Loop[]): SymmetryOperation[] {
   const loop = findLoop(loops, (h) =>
     h.some((k) => k.includes("space_group_symop_operation_xyz") || k.includes("symmetry_equiv_pos_as_xyz")),
   );
@@ -68,7 +69,7 @@ function readOperations(items: Map<string, string>, loops: Loop[], spaceGroupNam
         "MOTIF does not yet build them from the space-group symbol alone.",
     );
   }
-  return checkedGroup(texts.map(parseSymmetryOperation), spaceGroupName);
+  return checkedGroup(texts.map(parseSymmetryOperation));
 }
 
 /** mCIF tags come in two spellings ("_space_group_symop_magn_operation.xyz" and "_space_group_symop.magn_operation_xyz"). */
@@ -93,11 +94,11 @@ function readMagneticOperations(loops: Loop[]): SymmetryOperation[] | null {
   for (const c of centrings.map(parseMagneticSymmetryOperation)) {
     for (const op of operations.map(parseMagneticSymmetryOperation)) all.push(composeOperations(c, op));
   }
-  return checkedGroup(all, undefined);
+  return checkedGroup(all);
 }
 
 /** Check that the operations are a complete group (see readOperations) and return them. */
-export function checkedGroup(operations: SymmetryOperation[], spaceGroupName: string | undefined): SymmetryOperation[] {
+export function checkedGroup(operations: SymmetryOperation[]): SymmetryOperation[] {
   for (const op of operations) {
     for (const row of op.rotation) {
       for (const v of row) {
@@ -129,16 +130,29 @@ export function checkedGroup(operations: SymmetryOperation[], spaceGroupName: st
       }
     }
   }
-  const letter = spaceGroupName?.trim().charAt(0).toUpperCase();
-  for (const t of (letter !== undefined ? CENTRING[letter] : undefined) ?? []) {
-    const key = operationKey({ rotation: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], translation: t, xyz: "" });
-    if (!keys.has(key)) {
-      throw new Error(
-        `The space group "${spaceGroupName}" is ${letter}-centred, but the listed operations do not contain the centring translation (${t.join(", ")}).`,
-      );
-    }
-  }
   return operations;
+}
+
+const fraction = (x: number): string => (x === 0.5 ? "½" : String(x));
+
+/**
+ * One plain line when the symbol's lattice letter (P, A, B, C, I, F) and the centring translations in the listed
+ * operations disagree; undefined when they agree, or when the letter cannot be compared (R, a Hall symbol, no symbol).
+ * The listed operations are used either way (the user's choice, 2026-12-01, "Accept, and show a note"), as the
+ * VESTA reader does.
+ */
+export function centringNote(operations: readonly SymmetryOperation[], spaceGroupName: string | undefined): string | undefined {
+  const letter = spaceGroupName?.trim().charAt(0).toUpperCase();
+  if (letter === undefined || (letter !== "P" && CENTRING[letter] === undefined)) return undefined;
+  const pure = (t: Vec3) => operationKey({ rotation: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], translation: t, xyz: "" });
+  // The listed pure translations other than none at all: the centring the list holds.
+  const found = operations.filter((op) => op.rotation.every((row, i) => row.every((v, j) => v === (i === j ? 1 : 0))) && operationKey(op) !== pure([0, 0, 0]));
+  const listed = new Set(found.map(operationKey));
+  const expected = new Set((CENTRING[letter] ?? []).map(pure));
+  if (listed.size === expected.size && [...expected].every((k) => listed.has(k))) return undefined;
+  const has = found.length ? `have the centring translation${found.length > 1 ? "s" : ""} ${found.map((op) => `(${op.translation.map(fraction).join(", ")})`).join(", ")}` : "have no centring translation";
+  const says = letter === "P" ? "primitive" : `${letter}-centred`;
+  return `The symbol "${spaceGroupName!.trim()}" says ${says}, but the listed operations ${has}; the listed operations are used.`;
 }
 
 function elementOfType(type: string): string {
@@ -252,7 +266,9 @@ export function readCif(text: string): Structure {
   }
   const magneticOperations = readMagneticOperations(loops);
   const magnetic = magneticOperations !== null;
-  const operations = magneticOperations ?? readOperations(items, loops, cifText(items.get("_space_group_name_h-m_alt") ?? items.get("_symmetry_space_group_name_h-m")));
+  const hmName = cifText(items.get("_space_group_name_h-m_alt") ?? items.get("_symmetry_space_group_name_h-m"));
+  const operations = magneticOperations ?? readOperations(items, loops);
+  const note = magnetic ? undefined : centringNote(operations, hmName);
   const sites = withMoments(readSites(items, loops), loops);
   const magneticName = cifText(items.get("_space_group_magn.name_bns") ?? items.get("_space_group_magn_name_bns") ?? items.get("_space_group.magn_name_bns"));
   const name =
@@ -264,7 +280,7 @@ export function readCif(text: string): Structure {
   const groupName = magnetic ? magneticName : spaceGroupName;
   const distortion = readDistortion(items, loops, sites);
   const propagation = readPropagation(items, loops);
-  const structure: Structure = { name, cell, ...(groupName !== undefined ? { spaceGroupName: groupName } : {}), operations, sites, magnetic, ...(distortion ? { distortion } : {}), ...(propagation ? { propagation } : {}) };
+  const structure: Structure = { name, cell, ...(groupName !== undefined ? { spaceGroupName: groupName } : {}), operations, sites, magnetic, ...(distortion ? { distortion } : {}), ...(propagation ? { propagation } : {}), ...(note ? { notes: [note] } : {}) };
   // An ISODISTORT file: every displacive mode at the amplitude the file gives.
   return withDisplacements(structure);
 }
