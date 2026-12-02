@@ -1,4 +1,4 @@
-# MOTIF handoff (2026-12-01)
+# MOTIF handoff (2026-12-01, end of day)
 
 For the next session, on any computer. Read `CLAUDE.md` first: it has the working rules and the decisions
 already taken by the user. This note is the state of play. docs/CONVENTIONS.md lists every convention.
@@ -128,8 +128,24 @@ in good shape. Every step of the table in docs/CONVENTIONS.md is done.
 
 ## State on 2026-12-01
 
-main is 871c06f with the site labels and canvas edge of 2026-12-01 on top. CI was green (check, Firefox on Linux,
-deploy) at 871c06f; look at its latest run.
+main is 7714a3b (PRs #1 to #3 of 2026-12-01 merged on top of the site labels and canvas edge). MOTIF's CI runs only
+on a push to main, so a PR is checked locally (tsc, vitest, `scripts/browser_check.cjs`) and the checks are stated in
+it; look at main's latest run.
+
+- **The user's answers of 2026-12-01** to the six open questions, all closed:
+  - footer: "AGPL-3.0 or later" (PR #1);
+  - Reviews of Modern Physics: in the APS template, with the APS column widths; "RMP" finds it (PR #1);
+  - GitHub Release for v0.1.0: published by the hub (notes only);
+  - assistant width drift: enforced in code (PR #2). The page assistant's use_journal keeps the figure's own share of
+    the column (full, or one asked for earlier) unless the person's message asks for a share; a share the model picks
+    unasked is set back and the model is told. The MCP server has no user message and is unchanged;
+  - a CIF whose space-group letter disagrees with the centring in its listed operations: read with the listed
+    operations and one line on the page naming the mismatch, both ways; R is not compared (PR #3; it was refused
+    before);
+  - a .vesta that only points to a separate CIF or mCIF (IMPORT_STRUCTURE): **dropped**; the refusal that names the
+    file to open stays. Such files are written by VESTA's "Link" import or by another program; the user's own are all
+    format 3.1.9 and carry no atoms, no vectors and no colours, only bond rules, beside the CIF or mCIF they name. A
+    .vesta with moments embeds STRUC and VECTR and was already read (2026-11-30).
 
 - **The history was rewritten** on 2026-11-26 (below). A clone made before then shares no commit with `origin/main`:
   do not merge or push from it, which would bring the old history back. Fetch, check that it holds nothing of its
@@ -188,15 +204,11 @@ deploy) at 871c06f; look at its latest run.
 
 - **Hub registration**: MOTIF is public now, so a separate agent may register it in scattering-agent-tools from
   docs/HUB-REGISTRATION.md (21 tools; `min_version` 0.1.0 can be added). MOTIF does not edit that repo.
-- **GitHub Release for v0.1.0**: done, published 2026-12-01.
 - **cross-spawn advisory**: `npm audit` reports one critical issue (GHSA-ghv9-86vm-4v8m, Windows only) in cross-spawn
   7.0.6, a dev dependency through `@modelcontextprotocol/sdk`; MOTIF's source does not import it. The user said "not
   now" to fixing it (2026-12-01).
 - **Stray file**: `restore-offer.png` at the root of the repo came in with be355f6 and nothing refers to it; whether
   to remove it.
-- **Footer licence**: the footer says "AGPL-3.0" while the licence is AGPL-3.0-or-later; whether to write "or later".
-- **Assistant width drift**: a local model sometimes picks half a column width unasked (2 of 6 trial rounds); the
-  tool's description asks for full width unless asked. Enforcing it in code would be the user's choice.
 - Not tried: the assistant with Claude, OpenAI or Gemini (no paid calls); the MCP server from Claude Desktop or a
   Claude Code session.
 
