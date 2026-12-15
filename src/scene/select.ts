@@ -39,6 +39,14 @@ export function boundaryTolerance(structure: Structure): number {
 /** More atoms than this is refused: the figure would be unreadable and the page slow. */
 export const MAX_ATOMS = 100000;
 
+/** The limit for an RMCProfile configuration (.rmc6f), whose supercell is often larger (the user's choice, 2026-12-15). */
+export const MAX_RMC_ATOMS = 300000;
+
+/** The most atoms a range of this structure may hold. */
+export function atomLimit(structure: Structure): number {
+  return structure.rmc ? MAX_RMC_ATOMS : MAX_ATOMS;
+}
+
 export function checkRange(range: Range): void {
   for (let i = 0; i < 3; i++) {
     const [lo, hi] = [range.from[i]!, range.to[i]!];
@@ -53,7 +61,7 @@ export interface Selection {
   readonly warnings: readonly string[];
 }
 
-export function atomsInRange(structure: Structure, range: Range, limit: number = MAX_ATOMS): Selection {
+export function atomsInRange(structure: Structure, range: Range, limit: number = atomLimit(structure)): Selection {
   checkRange(range);
   const { atoms: cellAtoms, warnings } = expandToUnitCell(structure);
   const tol = boundaryTolerance(structure);

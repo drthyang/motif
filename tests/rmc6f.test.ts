@@ -196,3 +196,20 @@ describe("edges of a folded cell", () => {
     expect(atomsInRange(base, range).atoms.length).toBe(1); // an ordinary structure keeps 0.001
   });
 });
+
+describe("atom limit of an RMC configuration", () => {
+  it("a range of an RMC configuration may hold up to 300,000 atoms; other structures keep 100,000", () => {
+    const base: Structure = {
+      name: "t",
+      cell: { a: 4, b: 4, c: 4, alpha: 90, beta: 90, gamma: 90 },
+      operations: [parseSymmetryOperation("x,y,z")],
+      sites: [{ label: "Sr1", element: "Sr", frac: [0.5, 0.5, 0.5], occupancy: 1 }],
+      magnetic: false,
+    };
+    const rmc: Structure = { ...base, rmc: { supercell: [100, 100, 30], folded: false } };
+    const range = (c: number) => ({ from: [0, 0, 0] as [number, number, number], to: [100, 100, c] as [number, number, number], boundary: "once" as const });
+    expect(atomsInRange(rmc, range(30)).atoms.length).toBe(300000);
+    expect(() => atomsInRange(rmc, range(31))).toThrow(/more than 300000/);
+    expect(() => atomsInRange(base, range(11))).toThrow(/more than 100000/);
+  });
+});

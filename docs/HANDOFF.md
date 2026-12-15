@@ -80,7 +80,7 @@ in good shape. Every step of the table in docs/CONVENTIONS.md is done.
   orange and Ga mauve.
 - Defaults (the user's): a Nature single column, 89 mm, 4:3; Open Sans; text 7 pt, with the legend and
   axes in proportion to it; displacement arrows green, 1.5 A; moment arrows with the tail 80 % of the head
-  side; up to 100,000 atoms.
+  side; up to 100,000 atoms (300,000 in an RMCProfile configuration).
 - Journal templates (Layout tab, Canvas): widths and text sizes for Nature, Science, Physical Review and ACS
   (commit 83550d6), and Nature Communications, Nature Materials, RSC, Elsevier, J. Phys.: Condens. Matter and
   American Mineralogist (ef9dde5), and the IUCr journals (45579c5, one column, capitals 2 mm), each from the

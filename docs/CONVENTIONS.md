@@ -169,7 +169,8 @@ by atom with the CIF.
   holds the middle of the range (on by default, the user's choice of 2026-11-30: a cell is always shown; a
   molecule, which has no cell, shows none).
 - A species can be hidden: its atoms, its bonds and any neighbours added for it are left out.
-- A range may hold up to 100,000 atoms (the user's limit). Grouping bonds into chains is near linear
+- A range may hold up to 100,000 atoms, or 300,000 for an RMCProfile configuration (the user's limits; 300,000 since
+  2026-12-15). Grouping bonds into chains is near linear
   (union-find), so a supercell of that size with its bonds is built in well under a second.
 
 ### Bonds
