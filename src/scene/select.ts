@@ -40,7 +40,7 @@ export function boundaryTolerance(structure: Structure): number {
 export const MAX_ATOMS = 100000;
 
 /** The limit for an RMCProfile configuration (.rmc6f), whose supercell is often larger (the user's choice, 2026-12-15). */
-export const MAX_RMC_ATOMS = 300000;
+export const MAX_RMC_ATOMS = 500000;
 
 /** The most atoms a range of this structure may hold. */
 export function atomLimit(structure: Structure): number {
