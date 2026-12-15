@@ -107,8 +107,13 @@ export function p1Structure(name: string, cell: Cell, atoms: readonly Atom[], de
  */
 export function moleculeStructure(name: string, atoms: readonly { element: string; cart: Vec3; label?: string; occupancy?: number }[], description: string): Structure {
   if (atoms.length === 0) throw new Error("The file holds no atoms.");
-  const lo = [0, 1, 2].map((i) => Math.min(...atoms.map((a) => a.cart[i]!)));
-  const hi = [0, 1, 2].map((i) => Math.max(...atoms.map((a) => a.cart[i]!)));
+  // A loop, not Math.min(...): spreading a large molecule's coordinates overflows the call stack.
+  const lo = [Infinity, Infinity, Infinity];
+  const hi = [-Infinity, -Infinity, -Infinity];
+  for (const a of atoms) for (let i = 0; i < 3; i++) {
+    lo[i] = Math.min(lo[i]!, a.cart[i]!);
+    hi[i] = Math.max(hi[i]!, a.cart[i]!);
+  }
   const size = [0, 1, 2].map((i) => hi[i]! - lo[i]! + 2 * MOLECULE_PAD);
   const cell: Cell = { a: size[0]!, b: size[1]!, c: size[2]!, alpha: 90, beta: 90, gamma: 90 };
   const placed = atoms.map((a) => ({

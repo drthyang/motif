@@ -52,7 +52,10 @@ export function suggestBonds(structure: Structure): BondRule[] {
     const { atoms, bonds } = atomsAndBonds(structure, { from: [0, 0, 0], to: [1, 1, 1], boundary: "once" }, [rule]);
     const count = new Map<number, number>();
     for (const b of bonds) for (const end of [b.i, b.j]) if (!atoms[end]!.added && atoms[end]!.species === centre) count.set(end, (count.get(end) ?? 0) + 1);
-    if (Math.max(0, ...count.values()) > MAX_SUGGESTED_NEIGHBOURS) continue;
+    // A loop, not Math.max(...count.values()): a cell of hundreds of thousands of atoms overflows the call stack.
+    let most = 0;
+    for (const c of count.values()) most = Math.max(most, c);
+    if (most > MAX_SUGGESTED_NEIGHBOURS) continue;
     rules.push(rule);
   }
   return rules;

@@ -785,9 +785,16 @@ export function buildScene(structure: Structure, spec: SceneSpec = DEFAULT_SPEC)
   const cellEdges = spec.showCell ? cellEdgesInRange(structure, spec.range, spec.showWholeCell === true) : [];
   // Middle of the bounding box of everything drawn.
   const points = [...spheres.map((s) => s.centre), ...cellEdges.flat()];
+  // A loop, not Math.min(...v): spreading hundreds of thousands of values overflows the call stack.
   const mid = (i: 0 | 1 | 2): number => {
-    const v = points.map((p) => p[i]);
-    return v.length ? (Math.min(...v) + Math.max(...v)) / 2 : 0;
+    if (points.length === 0) return 0;
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const p of points) {
+      if (p[i] < lo) lo = p[i];
+      if (p[i] > hi) hi = p[i];
+    }
+    return (lo + hi) / 2;
   };
   const centre: Vec3 = [mid(0), mid(1), mid(2)];
   const reach = (p: Vec3): number => Math.hypot(p[0] - centre[0], p[1] - centre[1], p[2] - centre[2]);
@@ -875,7 +882,7 @@ export function buildScene(structure: Structure, spec: SceneSpec = DEFAULT_SPEC)
   const radiusOf = (index: number): number => styles[spheres[index]!.style]!.radius;
   const bands: Band[] = bandSpecs
     .filter((b) => b.segments.length > 0)
-    .map((b) => ({ segments: b.segments, colour: BAND_COLOUR, width: 2.4 * Math.max(...b.segments.flat().map(radiusOf)), opacity: 0.5 }));
+    .map((b) => ({ segments: b.segments, colour: BAND_COLOUR, width: 2.4 * b.segments.flat().reduce((m, k) => Math.max(m, radiusOf(k)), -Infinity), opacity: 0.5 }));
   const polygons: Polygon[] = polygonSpecs.map((p) => ({
     corners: p.corners,
     rule: p.rule,

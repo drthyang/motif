@@ -213,3 +213,38 @@ describe("atom limit of an RMC configuration", () => {
     expect(() => atomsInRange(base, range(11))).toThrow(/more than 100000/);
   });
 });
+
+describe("a very large RMC configuration", () => {
+  it("opens and draws 250,047 atoms without overflowing the call stack", async () => {
+    // Simple cubic Sr, a = 4 A, a 63 x 63 x 63 supercell: more values than Math.min(...v) can take as arguments.
+    const n = 63;
+    const lines: string[] = [];
+    let k = 0;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) for (let l = 0; l < n; l++) {
+      k++;
+      lines.push(`${k} Sr [1] ${((i + 0.5) / n).toFixed(6)} ${((j + 0.5) / n).toFixed(6)} ${((l + 0.5) / n).toFixed(6)} 1 ${i} ${j} ${l}`);
+    }
+    const size = (4 * n).toFixed(5);
+    const text = [
+      "(Version 6f format configuration file)",
+      "Number of types of atoms:   1",
+      "Atom types present:         Sr",
+      `Number of each atom type:   ${k}`,
+      `Number of atoms:            ${k}`,
+      `Supercell dimensions:       ${n} ${n} ${n}`,
+      `Cell (Ang/deg):    ${size} ${size} ${size} 90.00000 90.00000 90.00000`,
+      "Lattice vectors (Ang):",
+      `   ${size}   0.00000   0.00000`,
+      `   0.00000   ${size}   0.00000`,
+      `   0.00000   0.00000   ${size}`,
+      "Atoms:",
+      ...lines,
+    ].join("\n");
+    const { Figure } = await import("../src/mcp/figure");
+    const figure = new Figure();
+    figure.open(text, "big.rmc6f");
+    // Every atom of the file, and the neighbours just outside the supercell that the suggested Sr-Sr bonds add.
+    expect(figure.scene().spheres.filter((s) => !s.added).length).toBe(k);
+    expect(figure.svg().length).toBeGreaterThan(0);
+  }, 60000);
+});
