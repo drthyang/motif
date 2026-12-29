@@ -31,6 +31,7 @@ see the [README](../README.md).
   "Accept, and show a note"; until then such a file was refused). R is not compared, as its centring depends on
   the axes chosen.
 - Symmetry images of one site closer than 0.05 Å are one atom (a site on a symmetry element).
+- Rows with the type symbol `Va` are left out; without a type symbol, rows with a label such as `Va1` (vanadium is `V`). The same in a VESTA file. The other atoms' occupancies show how much of the site is empty.
 - Sites of the file that put different elements at the same place (within 0.05 Å) are one atom,
   a *shared site*, named by its elements ("Fe/Mg") until the user renames it. It is drawn as a pie
   sphere: wedges clockwise from the top in file order, each spanning 360° × its occupancy. A partly

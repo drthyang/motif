@@ -116,6 +116,11 @@ ${extra}`;
     expect(old.notes).toEqual(["This VESTA file's ARROW section (vectors in an older VESTA format) is not read."]);
   });
 
+  it("leaves out a vacancy (Va), which is not vanadium", () => {
+    const mixed = small("CRYSTAL", identity, "", "0.5500").replace("  0 0 0 0 0 0 0\n", "  2 Va        Va1  0.4500   0.000000   0.000000   0.000000    1a       1\n                            0.000000   0.000000   0.000000  0.00\n  0 0 0 0 0 0 0\n");
+    expect(readVesta(mixed, "x.vesta").sites.map((s) => [s.element, s.occupancy])).toEqual([["Fe", 0.55]]);
+  });
+
   it("takes an occupancy as written, and the listed operations over the symbol's setting", () => {
     expect(readVesta(small("CRYSTAL", identity, "", "1.0250"), "x.vesta").sites[0]!.occupancy).toBe(1.025);
     // A C-centred symbol over operations written in an I-centred cell (as VESTA writes some magnetic groups).

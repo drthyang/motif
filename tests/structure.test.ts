@@ -3,6 +3,7 @@
 
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { buildScene } from "../src/scene/scene";
 import { fractionalToCartesian } from "../src/structure/cell";
 import { expandToUnitCell } from "../src/structure/expand";
 import { readCif } from "../src/structure/readCif";
@@ -148,6 +149,43 @@ describe("reading", () => {
     expect(s.sites[0]!.frac).toEqual([0.1, 0.2, 0.3]);
     const { atoms } = expandToUnitCell(s);
     expect(atoms.length).toBe(3); // Fe twice, O on the inversion centre once
+  });
+
+  it("leaves out Va rows and draws the unoccupied share of the Fe site", () => {
+    const cif = `data_invented
+_chemical_formula_sum 'Fe0.55 Ge Va0.45'
+_cell_length_a 4
+_cell_length_b 5
+_cell_length_c 6
+_cell_angle_alpha 90
+_cell_angle_beta 90
+_cell_angle_gamma 90
+_space_group_symop_operation_xyz 'x,y,z'
+loop_
+_atom_site_label
+_atom_site_type_symbol
+_atom_site_fract_x
+_atom_site_fract_y
+_atom_site_fract_z
+_atom_site_occupancy
+Ge1 Ge 0 0 0 1
+Fe1 Fe 0.5 0.5 0.5 0.55
+Va1 Va 0.5 0.5 0.5 0.45
+`;
+    const structure = readCif(cif);
+    expect(structure.sites).toMatchObject([
+      { label: "Ge1", element: "Ge", occupancy: 1 },
+      { label: "Fe1", element: "Fe", occupancy: 0.55 },
+    ]);
+    const wedges = buildScene(structure).styles["Fe@0.550,0.450"]!.wedges!;
+    expect(wedges.map((w) => w.element)).toEqual(["Fe", "vacancy"]);
+    expect(wedges[1]!.fraction).toBeCloseTo(0.45);
+    // Without a type symbol the label decides: Va is a vacancy, V1 vanadium. A type symbol V wins over the label.
+    const byLabel = cif.replace("_atom_site_type_symbol\n", "").replace(/^(\w+) (Ge|Fe|Va) /gm, "$1 ");
+    expect(readCif(byLabel).sites.map((s) => s.element)).toEqual(["Ge", "Fe"]);
+    expect(readCif(byLabel.replace("Va1", "V1")).sites.map((s) => s.element)).toEqual(["Ge", "Fe", "V"]);
+    expect(readCif(cif.replace("Va1 Va", "Va1 V")).sites.map((s) => s.element)).toEqual(["Ge", "Fe", "V"]);
+    expect(() => readCif(cif.replace("Va1 Va", "Va1 Xx"))).toThrow('Atom type symbol "Xx" is not an element symbol.');
   });
 
   it("refuses a file without symmetry operations", () => {
