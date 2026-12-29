@@ -189,7 +189,7 @@ function readSites(items: Map<string, string>, loops: Loop[]): Site[] {
     caseAware: iLabel >= 0 && loop.rows.some((r) => labelUsesCase(r[iLabel] ?? "")),
     ...(formula !== undefined ? { formula: formulaElements(formula) } : {}),
   };
-  return loop.rows.map((row) => {
+  return loop.rows.filter((row) => row[iType] !== "Va").map((row) => {
     const typeText = iType >= 0 ? cifText(row[iType]) : undefined;
     const element = typeText !== undefined ? elementOfType(typeText) : elementOfLabel(row[iLabel] ?? "", context);
     const occText = iOcc >= 0 ? cifText(row[iOcc]) : undefined;
