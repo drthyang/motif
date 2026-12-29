@@ -101,7 +101,7 @@ export function readVesta(text: string, fileName: string): Structure {
   for (let i = strucAt + 1; i < lines.length; i++) {
     const t = lines[i]!.trim().split(/\s+/);
     if (t[0] === "0") break;
-    if (t.length < 7 || !/^\d+$/.test(t[0]!)) continue; // the uncertainties' line
+    if (t[1] === "Va" || t.length < 7 || !/^\d+$/.test(t[0]!)) continue; // a vacancy, or the uncertainties' line
     const element = elementFromLetters(t[1]!);
     if (!element) throw new Error(`STRUC, site ${t[0]}: "${t[1]}" is not an element.`);
     const occupancy = Number(t[3]);

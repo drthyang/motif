@@ -180,6 +180,11 @@ Va1 Va 0.5 0.5 0.5 0.45
     const wedges = buildScene(structure).styles["Fe@0.550,0.450"]!.wedges!;
     expect(wedges.map((w) => w.element)).toEqual(["Fe", "vacancy"]);
     expect(wedges[1]!.fraction).toBeCloseTo(0.45);
+    // Without a type symbol the label decides: Va is a vacancy, V1 vanadium. A type symbol V wins over the label.
+    const byLabel = cif.replace("_atom_site_type_symbol\n", "").replace(/^(\w+) (Ge|Fe|Va) /gm, "$1 ");
+    expect(readCif(byLabel).sites.map((s) => s.element)).toEqual(["Ge", "Fe"]);
+    expect(readCif(byLabel.replace("Va1", "V1")).sites.map((s) => s.element)).toEqual(["Ge", "Fe", "V"]);
+    expect(readCif(cif.replace("Va1 Va", "Va1 V")).sites.map((s) => s.element)).toEqual(["Ge", "Fe", "V"]);
     expect(() => readCif(cif.replace("Va1 Va", "Va1 Xx"))).toThrow('Atom type symbol "Xx" is not an element symbol.');
   });
 
